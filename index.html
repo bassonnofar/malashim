@@ -391,9 +391,19 @@ async function loginView() {
     </div></div>`;
   let names = [];
   try { names = await api('staffNames'); } catch (e) {}
+  const last = LS.get('mal_lastname', '');
   $('#nameBox').innerHTML = names.length
-    ? `<select id="name"><option value="">בחירה…</option>${names.map(n => `<option>${esc(n)}</option>`).join('')}</select>`
-    : `<input id="name" type="text" placeholder="השם שלך">`;
+    ? `<select id="nameSel"><option value="">בחירה…</option>${names.map(n => `<option ${n === last ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+        <option value="__other">השם שלי לא ברשימה…</option></select>
+       <input id="name" type="text" placeholder="הקלידי את השם" class="hidden" style="margin-top:8px" value="${esc(names.includes(last) ? last : '')}">`
+    : `<input id="name" type="text" placeholder="השם שלך" value="${esc(last)}">`;
+  const sel = $('#nameSel');
+  if (sel) sel.onchange = () => {
+    const other = sel.value === '__other';
+    $('#name').classList.toggle('hidden', !other);
+    $('#name').value = other ? '' : sel.value;
+    if (other) $('#name').focus();
+  };
   const go = async () => {
     const name = $('#name').value.trim(), code = $('#code').value.trim();
     if (!name || !code) { $('#err').textContent = 'צריך לבחור שם ולהקליד קוד'; return; }
@@ -403,6 +413,7 @@ async function loginView() {
       const r = await api('login');
       session.role = r.role;
       LS.set('mal_session', session);
+      LS.set('mal_lastname', name);
       staffApp();
     } catch (e) {
       session = null; $('#err').textContent = e.message; $('#go').disabled = false;
