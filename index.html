@@ -144,6 +144,24 @@
   .tone.on.neg{background:var(--note-p);border:2px solid var(--bad)}
   details summary{font-weight:700}
   .hidden{display:none!important}
+  .btn,.tab,.sc,.num,.pill,.tone{flex-shrink:0;white-space:nowrap}
+  .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;line-height:1.2}
+  .btn.sm{min-height:38px;padding:6px 14px}
+  .tabs{flex-wrap:wrap;overflow:visible}
+  .tab{min-height:40px}
+  .sticky-save .btn{flex:1 1 auto}
+  @media(max-width:560px){header.top h1{font-size:2.1rem} header.top .logo{height:46px}}
+  #timerBar{position:fixed;top:0;left:0;right:0;z-index:35;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
+    padding:8px 12px calc(8px);background:var(--note-g);border-bottom:2px solid var(--ink);box-shadow:0 6px 12px -8px rgba(0,0,0,.35);font-weight:700}
+  #timerBar.soon{background:var(--note-y)}
+  #timerBar.over{background:#ffb3a8;animation:pulse 1s ease-in-out infinite}
+  #timerBar .tb-time{font-size:1.35rem;font-variant-numeric:tabular-nums}
+  #timerBar .tb-name{font-weight:600}
+  @keyframes pulse{50%{background:#ffd9d3}}
+  body:has(#timerBar){padding-top:62px}
+  #timerBar{flex-wrap:nowrap}
+  #timerBar .btn{min-height:36px;padding:4px 10px}
+  @media(max-width:480px){#timerBar .tb-name{display:none} #timerBar{gap:6px;padding:8px 8px}}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -319,8 +337,8 @@ function renderMy() {
   if (!box) return;
   if (!pub.myNum || !pub.my) {
     box.innerHTML = `<div class="card"><h2>הראיון האישי שלי</h2>
-      <p class="small muted">הקלידו את מספר המועמד/ת שקיבלתם ברישום כדי לראות מתי ואיפה הראיון שלכם ולקבל הודעות אישיות.</p>
-      <div class="row"><input id="myNum" class="grow" type="text" inputmode="numeric" placeholder="מספר מועמד/ת" value="${esc(pub.myNum)}">
+      <p class="small muted">הקלידו את מספר תעודת הזהות שלכם כדי לראות מתי ואיפה הראיון שלכם ולקבל הודעות אישיות.</p>
+      <div class="row"><input id="myNum" class="grow" type="text" inputmode="numeric" autocomplete="off" placeholder="מספר תעודת זהות" value="${esc(pub.myNum)}">
       <button class="btn" id="myGo">הצגה</button></div>
       ${pub.myErr ? `<p class="small" style="color:var(--bad)">${esc(pub.myErr)}</p>` : ''}</div>`;
     $('#myGo').onclick = () => {
@@ -515,6 +533,7 @@ function evalForm(candId, stationId, evId) {
       <div class="row"><div class="num">${esc(c.number)}</div><div><div style="font-weight:700;font-size:1.15rem">${esc(c.name)}</div>
         <div class="small muted">${esc(confName(c.conference))}${c.group ? ' · קבוצה ' + esc(c.group) : ''}</div></div></div>
     </div>
+    ${st.kind === 'interview' ? `<div class="card" id="timerCard"></div>` : ''}
     ${st.kind === 'interview' ? `<div class="card"><h2>שאלות הראיון</h2>${S.cfg.interviewQuestions.map((q, i) => `
         <label class="f">${esc(q)}</label><textarea data-q="${i}">${esc(ev.answers[i] || '')}</textarea>`).join('')}</div>` : ''}
     ${st.params.length ? `<div class="card"><h2>ציונים <span class="small muted">(1–${st.max})</span></h2>${st.params.map((p, i) => `
@@ -541,6 +560,7 @@ function evalForm(candId, stationId, evId) {
     el.textContent = 'סכום: ' + sum + ' מתוך ' + (st.params.length * st.max) + (vals.includes(0) ? ' · חסרים ציונים' : '');
   };
   sumLine();
+  if (st.kind === 'interview') drawTimerCard(c);
   $('#back').onclick = evalList;
   document.querySelectorAll('.scores').forEach(g => g.querySelectorAll('.sc').forEach(b => b.onclick = () => {
     const p = g.dataset.p, n = Number(b.dataset.n);
@@ -573,6 +593,113 @@ function evalForm(candId, stationId, evId) {
     } catch (e) { toast(e.message); $('#save').disabled = false; }
   };
   window.scrollTo(0, 0);
+}
+
+/* =================================================================
+   טיימר ראיון
+   ================================================================= */
+let audioCtx = null, wakeLock = null;
+function ensureAudio() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+}
+function beep(times = 3, freq = 880) {
+  ensureAudio();
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime + 0.05;
+  for (let i = 0; i < times; i++) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    o.connect(g); g.connect(audioCtx.destination);
+    const t = t0 + i * 0.5;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.6, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+    o.start(t); o.stop(t + 0.4);
+  }
+  try { if (navigator.vibrate) navigator.vibrate(Array(times).fill([300, 200]).flat()); } catch (e) {}
+}
+async function keepAwake(on) {
+  try {
+    if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && LS.get('mal_timer', null)) keepAwake(true); });
+document.addEventListener('pointerdown', () => { if (LS.get('mal_timer', null)) ensureAudio(); }, true);
+
+function startTimer(c) {
+  ensureAudio();
+  beep(1, 660);
+  const mins = Number(S.cfg.interviewMinutes) || 15;
+  LS.set('mal_timer', { cid: c.id, name: c.name, end: Date.now() + mins * 60000, mins, warned: false, done: false });
+  keepAwake(true);
+  tickTimer();
+}
+function stopTimer() { LS.del('mal_timer'); keepAwake(false); tickTimer(); }
+function addMinutes(n) {
+  const t = LS.get('mal_timer', null); if (!t) return;
+  t.end = Math.max(Date.now(), t.end) + n * 60000; t.done = false; if (t.end - Date.now() > 120000) t.warned = false;
+  LS.set('mal_timer', t); tickTimer();
+}
+function fmtLeft(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function tickTimer() {
+  let bar = document.getElementById('timerBar');
+  const t = LS.get('mal_timer', null);
+  const onStaff = location.hash.startsWith('#staff') && session;
+  if (!t || !onStaff) { if (bar) bar.remove(); refreshTimerCard(); return; }
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'timerBar';
+    document.body.appendChild(bar);
+  }
+  const left = t.end - Date.now();
+  if (left <= 120000 && left > 0 && !t.warned) { t.warned = true; LS.set('mal_timer', t); beep(1, 740); }
+  if (left <= 0 && !t.done) { t.done = true; LS.set('mal_timer', t); beep(4, 988); setTimeout(() => beep(4, 988), 2600); }
+  bar.className = left <= 0 ? 'over' : (left <= 120000 ? 'soon' : '');
+  bar.innerHTML = `<span class="tb-time">${left <= 0 ? 'הזמן נגמר!' : '⏱ ' + fmtLeft(left)}</span>
+    <span class="tb-name">ראיון: ${esc(t.name)}</span>
+    <button class="btn sm ghost" data-tb="open">לטופס</button><button class="btn sm ghost" data-tb="plus">+5</button><button class="btn sm danger" data-tb="stop">סיום</button>`;
+  bar.querySelector('[data-tb=open]').onclick = () => { const ist = S.cfg && S.cfg.stations.find(s => s.kind === 'interview'); if (ist && S.cands.find(x => x.id === t.cid)) evalForm(t.cid, ist.id); };
+  bar.querySelector('[data-tb=plus]').onclick = () => addMinutes(5);
+  bar.querySelector('[data-tb=stop]').onclick = stopTimer;
+  refreshTimerCard();
+}
+setInterval(tickTimer, 1000);
+let timerCardCand = null;
+function drawTimerCard(c) { timerCardCand = c; refreshTimerCard(); }
+function refreshTimerCard() {
+  const card = document.getElementById('timerCard');
+  if (!card || !timerCardCand) return;
+  const c = timerCardCand, t = LS.get('mal_timer', null);
+  const mins = Number(S.cfg.interviewMinutes) || 15;
+  const mine = t && t.cid === c.id;
+  const key = mine ? (t.end - Date.now() <= 0 ? 'over' : 'run') : (t ? 'other' : 'idle');
+  if (card.dataset.k === key && key !== 'run') return;
+  card.dataset.k = key;
+  if (key === 'idle') {
+    card.innerHTML = `<div class="row" style="justify-content:space-between"><div><b>טיימר ראיון</b><div class="small muted">${mins} דקות. צפצוף קצר כשנשארות 2 דקות, וצפצוף ארוך בסוף.</div></div>
+      <button class="btn accent" id="tStart">▶ התחלת ראיון</button></div>`;
+    card.querySelector('#tStart').onclick = () => startTimer(c);
+  } else if (key === 'other') {
+    card.innerHTML = `<div class="row" style="justify-content:space-between"><div class="small">כרגע רץ טיימר לראיון עם <b>${esc(t.name)}</b>.</div>
+      <button class="btn sm ghost" id="tSwitch">להתחיל ל${esc(firstName(c.name))}</button></div>`;
+    card.querySelector('#tSwitch').onclick = () => startTimer(c);
+  } else {
+    const left = t.end - Date.now();
+    if (!card.querySelector('#tBig')) {
+      card.innerHTML = `<div class="row" style="justify-content:space-between"><div class="big" id="tBig"></div>
+        <div class="row"><button class="btn sm ghost" id="tPlus">+5 דק׳</button><button class="btn sm danger" id="tStop">סיום</button></div></div>`;
+      card.querySelector('#tPlus').onclick = () => addMinutes(5);
+      card.querySelector('#tStop').onclick = stopTimer;
+    }
+    card.querySelector('#tBig').textContent = left <= 0 ? 'הזמן נגמר!' : fmtLeft(left);
+    card.querySelector('#tBig').style.color = left <= 120000 ? 'var(--bad)' : '';
+  }
 }
 
 /* =================================================================
@@ -631,7 +758,7 @@ function drawDiscuss() {
   const obsSt = S.cfg.stations.find(s => s.kind === 'observation');
   let rows = S.cands.filter(c => (!d.conf || c.conference === d.conf) &&
     (!d.status || (d.status === 'none' ? !c.status : c.status === d.status)) &&
-    (!d.q || c.name.includes(d.q) || String(c.number) === d.q))
+    (!d.q || c.name.includes(d.q) || String(c.number) === d.q || (c.tz && c.tz.includes(d.q))))
     .map(c => ({ c, s: candStats(c.id) }));
   const key = d.sort;
   rows.sort((a, b) => {
@@ -712,9 +839,9 @@ function candsView() {
   const conf = S.candConf || '1';
   $('#view').innerHTML = `
     <div class="card"><h2>הוספת מועמדים מרשימה</h2>
-      <p class="small muted">שורה לכל מועמד/ת. אפשר להדביק ישר מגוגל שיטס. סדר העמודות: שם, טלפון, קבוצה, אימייל, יישוב, בית ספר (רק השם חובה). המספרים יינתנו אוטומטית.</p>
+      <p class="small muted">שורה לכל מועמד/ת. אפשר להדביק ישר מגוגל שיטס. סדר העמודות: שם, תעודת זהות, טלפון, קבוצה, אימייל, יישוב, בית ספר. השם ותעודת הזהות הכרחיים (עם ת.ז המלש״ש רואה את הראיון שלו). מועמד/ת עם ת.ז שכבר קיימת לא ייכנס/תיכנס פעמיים.</p>
       <select id="impConf" style="margin-bottom:8px">${confOptions(conf, false)}</select>
-      <textarea id="impText" placeholder="ישראל ישראלי, 0501234567, א"></textarea>
+      <textarea id="impText" placeholder="ישראל ישראלי, 123456789, 0501234567, א"></textarea>
       <button class="btn" id="impGo" style="margin-top:8px">הוספה</button>
     </div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">כל המועמדים (${S.cands.length})</h2>
@@ -726,7 +853,7 @@ function candsView() {
     const text = $('#impText').value;
     if (!text.trim()) return;
     $('#impGo').disabled = true;
-    try { const added = await api('importCandidates', { text, conference: $('#impConf').value }); toast('נוספו ' + added.length); await reload(); candsView(); }
+    try { const r = await api('importCandidates', { text, conference: $('#impConf').value }); toast('נוספו ' + r.added + (r.skipped ? ' · ' + r.skipped + ' כבר היו ברשימה' : '')); await reload(); candsView(); }
     catch (e) { toast(e.message); $('#impGo').disabled = false; }
   };
   $('#addOne').onclick = () => editCand(null);
@@ -736,13 +863,13 @@ function candsView() {
 function drawAll() {
   const list = S.cands.filter(c => !S.listConf || c.conference === S.listConf).sort((a, b) => a.number - b.number);
   $('#allList').innerHTML = list.map(c => `<div class="item" data-id="${c.id}"><div class="num">${esc(c.number)}</div>
-    <div class="grow"><div style="font-weight:600">${esc(c.name)}</div><div class="small muted">${esc(confName(c.conference))}${c.group ? ' · ' + esc(c.group) : ''}${c.phone ? ' · ' + esc(c.phone) : ''}</div></div></div>`).join('') ||
+    <div class="grow"><div style="font-weight:600">${esc(c.name)}</div><div class="small muted">${esc(confName(c.conference))}${c.group ? ' · ' + esc(c.group) : ''}${c.tz ? ' · ת.ז ' + esc(c.tz) : ' · <span style="color:var(--bad)">חסרה ת.ז</span>'}</div></div></div>`).join('') ||
     '<p class="muted center">עוד אין מועמדים</p>';
   document.querySelectorAll('#allList .item').forEach(it => it.onclick = () => editCand(it.dataset.id));
 }
 function editCand(id) {
   const c = id ? S.cands.find(x => x.id === id) : { conference: S.candConf || '1' };
-  const F = [['name', 'שם מלא'], ['phone', 'טלפון'], ['email', 'אימייל'], ['group', 'קבוצה'], ['city', 'יישוב'], ['school', 'בית ספר']];
+  const F = [['name', 'שם מלא'], ['tz', 'תעודת זהות'], ['phone', 'טלפון'], ['email', 'אימייל'], ['group', 'קבוצה'], ['city', 'יישוב'], ['school', 'בית ספר']];
   modal(`<h2>${id ? 'עריכת מועמד/ת #' + esc(c.number) : 'מועמד/ת חדש/ה'}</h2>
     <label class="f">כנס</label><select id="e_conference">${confOptions(c.conference, false)}</select>
     ${F.map(([k, l]) => `<label class="f">${l}</label><input id="e_${k}" type="text" value="${esc(c[k] || '')}">`).join('')}
@@ -772,7 +899,7 @@ function interviewsView() {
   const conf = S.ivConf || Object.keys(S.cfg.conferences)[0];
   S.ivConf = conf;
   const rooms = S.rooms = S.rooms || LS.get('mal_rooms', [{ place: '', interviewer: '' }]);
-  const staffNames = (S.admin.staff || []).map(s => s.name);
+  const staffNames = staffNamesAll();
   const date = (S.cfg.conferences[conf] || {}).date;
   const list = S.cands.filter(c => c.conference === conf)
     .sort((a, b) => String(a.interviewTime || '99').localeCompare(String(b.interviewTime || '99')) || a.number - b.number);
@@ -785,7 +912,7 @@ function interviewsView() {
     <div class="card"><h2>שיבוץ אוטומטי</h2>
       <p class="small muted">המערכת תשבץ את כל מועמדי הכנס לפי קבוצה, במקביל בכל החדרים.</p>
       <div class="grid2"><div><label class="f">שעת התחלה</label><input id="asStart" type="time" value="${esc(LS.get('mal_as_start', '20:00'))}"></div>
-        <div><label class="f">דקות לראיון</label><input id="asDur" type="number" value="${esc(LS.get('mal_as_dur', 15))}"></div></div>
+        <div><label class="f">דקות לראיון</label><input id="asDur" type="number" value="${esc(LS.get('mal_as_dur', S.cfg.interviewMinutes || 15))}"></div></div>
       <label class="f">חדרים ומראיינים</label>
       <div id="roomsBox">${rooms.map((r, i) => `<div class="row" style="margin:6px 0">
         <input class="grow" type="text" placeholder="מקום (למשל: חדר מורים)" data-r="${i}" data-k="place" value="${esc(r.place)}">
@@ -829,8 +956,13 @@ function interviewsView() {
   $('#pubAll').onclick = () => publishInvites(list.filter(c => c.interviewTime));
   bindIvButtons();
 }
+function staffNamesAll() {
+  const n = (S.admin.staff || []).map(s => s.name).filter(Boolean);
+  if (session && session.name && !n.includes(session.name)) n.unshift(session.name);
+  return n;
+}
 function ivRow(c, compact) {
-  const staffNames = (S.admin.staff || []).map(s => s.name);
+  const staffNames = staffNamesAll();
   const mins = minutesUntil((S.cfg.conferences[c.conference] || {}).date, c.interviewTime);
   const remind = `היי ${firstName(c.name)}, ממתינים לך לראיון האישי${mins != null && mins > 0 ? ` בעוד ${mins} דקות` : ''}${c.interviewPlace ? ' ב' + c.interviewPlace : ''}. בהצלחה! צוות עיינות`;
   const invite = `היי ${firstName(c.name)}, הראיון האישי שלך בכנס נקבע לשעה ${c.interviewTime || '—'}${c.interviewPlace ? ' ב' + c.interviewPlace : ''}. מחכים לך! צוות עיינות`;
@@ -974,12 +1106,13 @@ function schedView() {
    ================================================================= */
 function settingsView() {
   const cfg = JSON.parse(JSON.stringify(S.cfg));
-  const staff = S.admin.staff.map(s => s.name).join('\n');
+  const staff = staffNamesAll().join('\n');
   const draw = () => {
     $('#view').innerHTML = `
       <div class="card"><h2>כללי</h2>
         <label class="f">כותרת</label><input id="gTitle" type="text" value="${esc(cfgTitle(cfg.title))}">
-        <label class="f">כמה בוחרים</label><input id="gTarget" type="number" value="${esc(cfg.target)}">
+        <div class="grid2"><div><label class="f">כמה בוחרים</label><input id="gTarget" type="number" value="${esc(cfg.target)}"></div>
+          <div><label class="f">אורך ראיון (דקות)</label><input id="gIvMin" type="number" value="${esc(cfg.interviewMinutes || 15)}"></div></div>
         ${Object.keys(cfg.conferences).map(k => `<div class="grid2"><div><label class="f">שם ${k}</label><input data-cn="${k}" type="text" value="${esc(cfg.conferences[k].name)}"></div>
           <div><label class="f">תאריך (היום הראשון)</label><input data-cd="${k}" type="date" value="${esc(cfg.conferences[k].date)}"></div></div>`).join('')}
         <label class="row" style="margin-top:12px"><input type="checkbox" id="gAuto" ${cfg.autoEmail ? 'checked' : ''}> תזכורת אוטומטית במייל כ־10 דקות לפני הראיון (למי שהוזן מייל)</label>
@@ -1003,7 +1136,7 @@ function settingsView() {
       <div class="sticky-save"><div class="inner"><button class="btn" id="saveCfg">שמירת ההגדרות</button></div></div>`;
 
     const sync = () => {
-      cfg.title = $('#gTitle').value.trim(); cfg.target = Number($('#gTarget').value) || 14; cfg.autoEmail = $('#gAuto').checked;
+      cfg.title = $('#gTitle').value.trim(); cfg.target = Number($('#gTarget').value) || 14; cfg.interviewMinutes = Number($('#gIvMin').value) || 15; cfg.autoEmail = $('#gAuto').checked;
       document.querySelectorAll('[data-cn]').forEach(el => cfg.conferences[el.dataset.cn].name = el.value);
       document.querySelectorAll('[data-cd]').forEach(el => cfg.conferences[el.dataset.cd].date = el.value);
       document.querySelectorAll('[data-si]').forEach(el => {
@@ -1028,6 +1161,7 @@ function settingsView() {
     };
     $('#saveStaff').onclick = async () => {
       const names = $('#gStaff').value.split('\n').map(x => x.trim()).filter(Boolean);
+      if (!names.includes(session.name)) names.unshift(session.name);
       try { await api('saveStaff', { names }); S.admin.staff = names.map(n => ({ name: n, active: 'TRUE' })); toast('הצוות נשמר'); }
       catch (e) { toast(e.message); }
     };
