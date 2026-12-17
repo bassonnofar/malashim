@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>כנס מלש"שים — עיינות</title>
+<meta name="theme-color" content="#1f5f4a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f5f2ea; --card:#fffdf8; --ink:#1d2b26; --muted:#6b756f; --line:#e3ddd0;
+    --brand:#1f5f4a; --brand-2:#2f7d62; --brand-soft:#e3efe8; --accent:#e08a3c; --accent-soft:#fbeadb;
+    --ok:#2f7d62; --warn:#c98a12; --bad:#b4483c; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif;font-size:16px;line-height:1.5}
+  button,input,select,textarea{font:inherit;color:inherit}
+  a{color:var(--brand)}
+  .wrap{max-width:980px;margin:0 auto;padding:16px 14px 90px}
+  header.top{background:var(--brand);color:#fff;padding:18px 14px 22px}
+  header.top .inner{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  header.top h1{margin:0;font-size:1.35rem;font-weight:700}
+  header.top .sub{opacity:.85;font-size:.9rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0}
+  .card h2{margin:0 0 10px;font-size:1.1rem}
+  .card h3{margin:14px 0 6px;font-size:1rem}
+  .muted{color:var(--muted)}
+  .small{font-size:.86rem}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .grow{flex:1;min-width:140px}
+  .btn{border:0;border-radius:10px;padding:10px 16px;background:var(--brand);color:#fff;font-weight:600;cursor:pointer}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.ghost{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
+  .btn.soft{background:var(--brand-soft);color:var(--brand)}
+  .btn.accent{background:var(--accent)}
+  .btn.danger{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
+  .btn.sm{padding:6px 11px;font-size:.88rem;border-radius:8px}
+  .btn.wa{background:#25d366;color:#fff}
+  input[type=text],input[type=password],input[type=number],input[type=date],input[type=time],input[type=email],input[type=tel],select,textarea{
+    width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+  textarea{min-height:76px;resize:vertical}
+  label.f{display:block;font-weight:500;margin:10px 0 4px;font-size:.93rem}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{white-space:nowrap;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:500}
+  .tab.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:600;background:var(--brand-soft);color:var(--brand)}
+  .pill.acc{background:var(--accent-soft);color:#9a5418}
+  .pill.ok{background:#dcefe5;color:var(--ok)}
+  .pill.warn{background:#fbf0d4;color:#8a5f05}
+  .pill.bad{background:#f6dcd8;color:var(--bad)}
+  .list .item{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid var(--line);cursor:pointer}
+  .list .item:last-child{border-bottom:0}
+  .list .item:active{background:#f3efe4}
+  .num{min-width:38px;height:38px;border-radius:10px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:700}
+  .done{color:var(--ok);font-weight:700}
+  .scores{display:flex;gap:6px;flex-wrap:wrap}
+  .sc{width:42px;height:42px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:600;cursor:pointer}
+  .sc.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .param{padding:10px 0;border-bottom:1px dashed var(--line)}
+  .param:last-child{border-bottom:0}
+  .sticky-save{position:fixed;bottom:0;left:0;right:0;background:rgba(255,253,248,.96);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:20}
+  .sticky-save .inner{max-width:980px;margin:0 auto;display:flex;gap:8px}
+  .sticky-save .btn{flex:1;padding:13px}
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+  th{font-weight:600;color:var(--muted);font-size:.82rem;cursor:pointer;white-space:nowrap}
+  tr.click{cursor:pointer}
+  tr.click:hover{background:#f6f2e8}
+  .scroll-x{overflow-x:auto}
+  .bar{height:8px;border-radius:6px;background:#ebe6da;overflow:hidden;min-width:50px}
+  .bar>i{display:block;height:100%;background:var(--brand-2)}
+  .big{font-size:1.6rem;font-weight:700}
+  .banner{background:var(--accent);color:#fff;border-radius:var(--radius);padding:16px;margin:12px 0;font-weight:600;font-size:1.05rem}
+  .msg{border-right:4px solid var(--accent);background:#fff;border-radius:10px;padding:10px 12px;margin:8px 0;white-space:pre-wrap}
+  .msg .t{font-size:.78rem;color:var(--muted);margin-bottom:2px}
+  .sched .s{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .sched .s:last-child{border-bottom:0}
+  .sched .time{font-weight:700;color:var(--brand);min-width:52px}
+  .modal-bg{position:fixed;inset:0;background:rgba(20,30,25,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+  .modal{background:var(--bg);width:100%;max-width:820px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 14px 30px}
+  @media(min-width:700px){.modal-bg{align-items:center}.modal{border-radius:18px}}
+  .modal .close{float:left;background:none;border:0;font-size:1.6rem;cursor:pointer;line-height:1}
+  .ev{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+  .ev .who{font-weight:600}
+  .qa{margin:6px 0}
+  .qa b{display:block;font-size:.85rem;color:var(--muted);font-weight:500}
+  .toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;z-index:60;font-weight:500;max-width:90vw;text-align:center}
+  .center{text-align:center}
+  .spinner{width:28px;height:28px;border:3px solid var(--brand-soft);border-top-color:var(--brand);border-radius:50%;animation:sp 0.8s linear infinite;margin:30px auto}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+  .station-box{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff}
+  .counter{background:var(--brand);color:#fff;border-radius:var(--radius);padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+  .tone{flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font-weight:500}
+  .tone.on.pos{background:#dcefe5;border-color:var(--ok)}
+  .tone.on.mix{background:#fbf0d4;border-color:var(--warn)}
+  .tone.on.neg{background:#f6dcd8;border-color:var(--bad)}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ===== הגדרה: כתובת השרת (Apps Script) ===== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbz6zSyfKjnHw0KGdWym1_LTfA7iota-lAPz6UyK3rd_BG3OfchO-0uAQyUAuEpH5OcwpQ/exec';
+
+/* ===== עזרים ===== */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+let session = LS.get('mal_session', null);
+
+async function api(action, payload = {}) {
+  const body = Object.assign({ action }, payload);
+  if (session) body.auth = { name: session.name, code: session.code };
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'שגיאה');
+  return j.data;
+}
+
+function toast(t, ms = 2400) {
+  const d = document.createElement('div');
+  d.className = 'toast'; d.textContent = t;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), ms);
+}
+function fmtTime(iso) {
+  if (!iso) return '';
+  const d = String(iso);
+  return d.slice(11, 16) + ' · ' + d.slice(8, 10) + '/' + d.slice(5, 7);
+}
+function waLink(phone, text) {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (d.startsWith('0')) d = '972' + d.slice(1);
+  return 'https://wa.me/' + d + '?text=' + encodeURIComponent(text);
+}
+function firstName(n) { return String(n || '').split(' ')[0]; }
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function minutesUntil(dateStr, timeStr) {
+  if (!dateStr || !timeStr) return null;
+  const [h, m] = timeStr.split(':').map(Number);
+  const [Y, M, D] = dateStr.split('-').map(Number);
+  const t = new Date(Y, M - 1, D, h, m);
+  return Math.round((t - new Date()) / 60000);
+}
+function modal(html, onMount) {
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg';
+  bg.innerHTML = '<div class="modal"><button class="close" aria-label="סגירה">×</button>' + html + '</div>';
+  document.body.appendChild(bg);
+  document.body.style.overflow = 'hidden';
+  const close = () => { bg.remove(); document.body.style.overflow = ''; };
+  bg.addEventListener('click', e => { if (e.target === bg) close(); });
+  $('.close', bg).onclick = close;
+  if (onMount) onMount($('.modal', bg), close);
+  return close;
+}
+function spinner() { return '<div class="spinner"></div>'; }
+const STATUS = {
+  accepted: { label: 'מתקבל/ת', cls: 'ok' },
+  maybe: { label: 'בהמתנה', cls: 'warn' },
+  rejected: { label: 'לא מתקבל/ת', cls: 'bad' }
+};
+
+/* ===== ניתוב ===== */
+window.addEventListener('hashchange', route);
+let timers = [];
+function clearTimers() { timers.forEach(clearInterval); timers = []; }
+function route() {
+  clearTimers();
+  const h = location.hash;
+  if (API_URL.startsWith('PASTE')) {
+    $('#app').innerHTML = '<div class="wrap"><div class="card"><h2>כמעט מוכן</h2><p>צריך להדביק בקובץ את כתובת השרת (API_URL).</p></div></div>';
+    return;
+  }
+  if (h.startsWith('#staff')) return session ? staffApp() : loginView();
+  publicView();
+}
+
+/* =================================================================
+   עמוד ציבורי למלש"שים
+   ================================================================= */
+let pub = { info: null, conf: LS.get('mal_conf', null), my: null, myNum: LS.get('mal_mynum', '') };
+
+async function publicView() {
+  $('#app').innerHTML = `
+    <header class="top"><div class="inner">
+      <div><h1 id="pTitle">כנס מלש"שים — עיינות</h1><div class="sub">לו״ז, עדכונים והראיון האישי שלך</div></div>
+    </div></header>
+    <div class="wrap">
+      <div id="confTabs" class="tabs"></div>
+      <div id="myBox"></div>
+      <div id="annBox"></div>
+      <div id="schedBox">${spinner()}</div>
+      <div class="center" style="margin-top:28px"><a class="btn ghost" href="#staff">כניסת צוות</a></div>
+    </div>`;
+  await loadPublic();
+  if (pub.myNum) loadMy();
+  else renderMy();
+  timers.push(setInterval(loadPublic, 60000));
+  timers.push(setInterval(() => { if (pub.myNum) loadMy(true); }, 45000));
+  timers.push(setInterval(renderMy, 20000));
+}
+
+async function loadPublic() {
+  try {
+    pub.info = await api('publicInfo');
+    if (!pub.conf) pub.conf = guessConf(pub.info.conferences);
+    renderPublic();
+  } catch (e) {
+    $('#schedBox').innerHTML = '<div class="card muted">לא הצלחנו לטעון. נסו לרענן.</div>';
+  }
+}
+function guessConf(confs) {
+  const t = todayStr();
+  const keys = Object.keys(confs || {});
+  const today = keys.find(k => confs[k].date === t);
+  if (today) return today;
+  const upcoming = keys.filter(k => confs[k].date && confs[k].date >= t).sort((a, b) => confs[a].date.localeCompare(confs[b].date));
+  return upcoming[0] || keys[0] || '1';
+}
+function renderPublic() {
+  const info = pub.info;
+  $('#pTitle').textContent = info.title || 'כנס מלש"שים — עיינות';
+  const keys = Object.keys(info.conferences);
+  $('#confTabs').innerHTML = keys.map(k => `<button class="tab ${k === pub.conf ? 'on' : ''}" data-k="${k}">${esc(info.conferences[k].name)}</button>`).join('');
+  $('#confTabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { pub.conf = b.dataset.k; LS.set('mal_conf', pub.conf); renderPublic(); });
+
+  const anns = info.announcements.filter(a => !a.conference || a.conference === pub.conf);
+  $('#annBox').innerHTML = anns.length ? `<div class="card"><h2>עדכונים</h2>${anns.slice(0, 15).map(a =>
+    `<div class="msg"><div class="t">${fmtTime(a.createdAt)}</div>${esc(a.text)}</div>`).join('')}</div>` : '';
+
+  const items = info.schedule.filter(s => !s.conference || s.conference === pub.conf);
+  const days = [];
+  items.forEach(s => { if (!days.includes(s.day)) days.push(s.day); });
+  $('#schedBox').innerHTML = `<div class="card"><h2>לו״ז הכנס</h2>${items.length ? days.map(d => `
+      ${d ? `<h3>${esc(d)}</h3>` : ''}
+      <div class="sched">${items.filter(s => s.day === d).sort((a, b) => a.time.localeCompare(b.time)).map(s => `
+        <div class="s"><div class="time">${esc(s.time)}</div><div><div>${esc(s.title)}</div>${s.place ? `<div class="small muted">${esc(s.place)}</div>` : ''}</div></div>`).join('')}
+      </div>`).join('') : '<p class="muted">הלו״ז יפורסם בקרוב.</p>'}</div>`;
+}
+
+async function loadMy(silent) {
+  try {
+    pub.my = await api('myInfo', { number: pub.myNum });
+    const seen = LS.get('mal_seen_msgs', 0);
+    if (silent && pub.my.messages.length > seen) notify('הודעה חדשה מצוות הכנס', pub.my.messages[0].text);
+    LS.set('mal_seen_msgs', pub.my.messages.length);
+    renderMy();
+  } catch (e) {
+    if (!silent) { pub.my = null; pub.myErr = e.message; renderMy(); }
+  }
+}
+function renderMy() {
+  const box = $('#myBox');
+  if (!box) return;
+  if (!pub.myNum || !pub.my) {
+    box.innerHTML = `<div class="card"><h2>הראיון האישי שלי</h2>
+      <p class="small muted">הקלידו את מספר המועמד/ת שקיבלתם ברישום כדי לראות מתי ואיפה הראיון שלכם ולקבל הודעות אישיות.</p>
+      <div class="row"><input id="myNum" class="grow" type="text" inputmode="numeric" placeholder="מספר מועמד/ת" value="${esc(pub.myNum)}">
+      <button class="btn" id="myGo">הצגה</button></div>
+      ${pub.myErr ? `<p class="small" style="color:var(--bad)">${esc(pub.myErr)}</p>` : ''}</div>`;
+    $('#myGo').onclick = () => {
+      pub.myNum = $('#myNum').value.trim(); pub.myErr = '';
+      LS.set('mal_mynum', pub.myNum); LS.set('mal_seen_msgs', 0); loadMy();
+    };
+    return;
+  }
+  const m = pub.my;
+  const mins = minutesUntil(m.interviewDate, m.interviewTime);
+  let banner = '';
+  if (mins != null && mins <= 15 && mins >= -5) {
+    banner = `<div class="banner">⏰ ${mins > 0 ? `ממתינים לך לראיון האישי בעוד ${mins} דקות` : 'הראיון שלך מתחיל עכשיו'}${m.interviewPlace ? ' · ' + esc(m.interviewPlace) : ''}</div>`;
+    if (mins <= 6 && mins > 0 && !LS.get('mal_notified_' + m.interviewTime, false)) {
+      notify('הראיון שלך בעוד ' + mins + ' דקות', m.interviewPlace || '');
+      LS.set('mal_notified_' + m.interviewTime, true);
+    }
+  }
+  box.innerHTML = `${banner}<div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">היי ${esc(m.firstName)} 👋</h2>
+        <button class="btn sm ghost" id="myOut">לא אני</button></div>
+      ${m.interviewTime ? `<p style="margin:12px 0 4px">הראיון האישי שלך:</p>
+        <div class="big">${esc(m.interviewTime)}</div>
+        <div>${m.interviewPlace ? '📍 ' + esc(m.interviewPlace) : ''}</div>` :
+        '<p class="muted">עוד לא נקבעה שעה לראיון האישי שלך. נעדכן כאן.</p>'}
+      ${m.group ? `<p class="small muted">קבוצה: ${esc(m.group)}</p>` : ''}
+      ${'Notification' in window && Notification.permission === 'default' ? '<button class="btn soft sm" id="notifBtn">🔔 קבלת התראה לפני הראיון</button>' : ''}
+      ${m.messages.length ? `<h3>הודעות אישיות</h3>${m.messages.map(x => `<div class="msg"><div class="t">${fmtTime(x.createdAt)}</div>${esc(x.text)}</div>`).join('')}` : ''}
+    </div>`;
+  $('#myOut').onclick = () => { pub.myNum = ''; pub.my = null; LS.del('mal_mynum'); renderMy(); };
+  const nb = $('#notifBtn');
+  if (nb) nb.onclick = () => Notification.requestPermission().then(renderMy);
+}
+function notify(title, body) {
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body }); } catch (e) {}
+}
+
+/* =================================================================
+   כניסת צוות
+   ================================================================= */
+async function loginView() {
+  $('#app').innerHTML = `
+    <header class="top"><div class="inner"><div><h1>כניסת צוות</h1><div class="sub">כנס מלש"שים</div></div>
+      <a href="#" style="color:#fff">לעמוד הכנס</a></div></header>
+    <div class="wrap"><div class="card" style="max-width:420px;margin:24px auto">
+      <label class="f">השם שלי</label><div id="nameBox">${spinner()}</div>
+      <label class="f">קוד צוות</label><input id="code" type="password" inputmode="numeric" autocomplete="off">
+      <div style="margin-top:16px"><button class="btn" style="width:100%" id="go">כניסה</button></div>
+      <p id="err" class="small" style="color:var(--bad)"></p>
+    </div></div>`;
+  let names = [];
+  try { names = await api('staffNames'); } catch (e) {}
+  $('#nameBox').innerHTML = names.length
+    ? `<select id="name"><option value="">בחירה…</option>${names.map(n => `<option>${esc(n)}</option>`).join('')}</select>`
+    : `<input id="name" type="text" placeholder="השם שלך">`;
+  const go = async () => {
+    const name = $('#name').value.trim(), code = $('#code').value.trim();
+    if (!name || !code) { $('#err').textContent = 'צריך לבחור שם ולהקליד קוד'; return; }
+    $('#go').disabled = true;
+    try {
+      session = { name, code };
+      const r = await api('login');
+      session.role = r.role;
+      LS.set('mal_session', session);
+      staffApp();
+    } catch (e) {
+      session = null; $('#err').textContent = e.message; $('#go').disabled = false;
+    }
+  };
+  $('#go').onclick = go;
+  $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+}
+function logout() { session = null; LS.del('mal_session'); location.hash = '#staff'; loginView(); }
+
+/* =================================================================
+   אפליקציית צוות (בודקים + מנהלת)
+   ================================================================= */
+let S = { tab: LS.get('mal_tab', 'eval'), cfg: null, cands: [], mine: [], admin: null,
+  f: LS.get('mal_filters', { conf: '', group: '', station: '', q: '' }) };
+
+async function staffApp() {
+  const isAdmin = session.role === 'admin';
+  $('#app').innerHTML = `
+    <header class="top"><div class="inner">
+      <div><h1>${isAdmin ? 'ניהול הכנס' : 'פאנל בודקים'}</h1><div class="sub">${esc(session.name)}</div></div>
+      <button class="btn sm soft" id="out">יציאה</button></div></header>
+    <div class="wrap">
+      ${isAdmin ? `<div class="tabs" id="adminTabs">${[['eval','הערכה'],['discuss','דיון'],['cands','מועמדים'],['interviews','ראיונות'],['msgs','הודעות'],['sched','לו״ז'],['settings','הגדרות']]
+        .map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div>` : ''}
+      <div id="view">${spinner()}</div>
+    </div>`;
+  $('#out').onclick = logout;
+  if (!isAdmin) S.tab = 'eval';
+  if (isAdmin) $('#adminTabs').querySelectorAll('.tab').forEach(b => b.onclick = () => {
+    S.tab = b.dataset.k; LS.set('mal_tab', S.tab);
+    $('#adminTabs').querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+    renderTab();
+  });
+  await reload();
+  renderTab();
+}
+
+async function reload() {
+  try {
+    if (session.role === 'admin') {
+      const d = await api('adminData');
+      S.admin = d; S.cfg = d.config; S.cands = d.candidates;
+      S.mine = d.evaluations.filter(e => e.evaluator === session.name);
+    } else {
+      const d = await api('bootstrap');
+      S.cfg = d.config; S.cands = d.candidates; S.mine = d.myEvaluations;
+    }
+  } catch (e) {
+    if (/קוד/.test(e.message)) { toast(e.message); logout(); throw e; }
+    $('#view').innerHTML = `<div class="card">שגיאה בטעינה: ${esc(e.message)}</div>`;
+    throw e;
+  }
+}
+
+function renderTab() {
+  const v = { eval: evalList, discuss: discussView, cands: candsView, interviews: interviewsView,
+    msgs: msgsView, sched: schedView, settings: settingsView }[S.tab] || evalList;
+  v();
+}
+function stationById(id) { return S.cfg.stations.find(s => s.id === id); }
+function confName(k) { return (S.cfg.conferences[k] || {}).name || ('כנס ' + k); }
+function confOptions(sel, withAll = true) {
+  return (withAll ? `<option value="">כל הכנסים</option>` : '') +
+    Object.keys(S.cfg.conferences).map(k => `<option value="${k}" ${sel === k ? 'selected' : ''}>${esc(confName(k))}</option>`).join('');
+}
+
+/* ---------- רשימת הערכה ---------- */
+function evalList() {
+  const f = S.f;
+  if (!f.station || !stationById(f.station)) f.station = S.cfg.stations[0].id;
+  const groups = [...new Set(S.cands.filter(c => !f.conf || c.conference === f.conf).map(c => c.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
+  $('#view').innerHTML = `
+    <div class="card">
+      <label class="f" style="margin-top:0">התחנה שלי</label>
+      <div class="tabs" id="stTabs">${S.cfg.stations.map(s => `<button class="tab ${s.id === f.station ? 'on' : ''}" data-k="${s.id}">${esc(s.name)}</button>`).join('')}</div>
+      <div class="grid2" style="margin-top:10px">
+        <select id="fConf">${confOptions(f.conf)}</select>
+        <select id="fGroup"><option value="">כל הקבוצות</option>${groups.map(g => `<option ${g === f.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
+      </div>
+      <input id="fQ" type="text" placeholder="חיפוש לפי שם או מספר" value="${esc(f.q)}" style="margin-top:10px">
+    </div>
+    <div class="card list" id="cList" style="padding:4px"></div>`;
+  $('#stTabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { f.station = b.dataset.k; saveF(); evalList(); });
+  $('#fConf').onchange = e => { f.conf = e.target.value; f.group = ''; saveF(); evalList(); };
+  $('#fGroup').onchange = e => { f.group = e.target.value; saveF(); drawList(); };
+  $('#fQ').oninput = e => { f.q = e.target.value; saveF(); drawList(); };
+  drawList();
+}
+function saveF() { LS.set('mal_filters', S.f); }
+function drawList() {
+  const f = S.f, q = f.q.trim();
+  const st = stationById(f.station);
+  let list = S.cands.filter(c => (!f.conf || c.conference === f.conf) && (!f.group || c.group === f.group) &&
+    (!q || c.name.includes(q) || String(c.number) === q));
+  if (st.kind === 'interview' && session.role !== 'admin') {
+    const mineFirst = list.filter(c => c.interviewer === session.name);
+    if (mineFirst.length) list = mineFirst.concat(list.filter(c => c.interviewer !== session.name));
+  }
+  list.sort((a, b) => st.kind === 'interview'
+    ? String(a.interviewTime || '99').localeCompare(String(b.interviewTime || '99')) || (a.number - b.number)
+    : (a.number - b.number));
+  const done = new Set(S.mine.filter(e => e.station === f.station).map(e => e.candidateId));
+  $('#cList').innerHTML = list.length ? list.map(c => `
+    <div class="item" data-id="${c.id}">
+      <div class="num">${esc(c.number)}</div>
+      <div class="grow"><div style="font-weight:600">${esc(c.name)}</div>
+        <div class="small muted">${[c.group ? 'קבוצה ' + c.group : '', st.kind === 'interview' && c.interviewTime ? '🕑 ' + c.interviewTime + (c.interviewPlace ? ' · ' + c.interviewPlace : '') : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
+      ${done.has(c.id) ? `<span class="done">✓</span>` : ''}
+    </div>`).join('') : '<p class="muted center">אין מועמדים להצגה</p>';
+  $('#cList').querySelectorAll('.item').forEach(it => it.onclick = () => evalForm(it.dataset.id, f.station));
+}
+
+/* ---------- טופס הערכה ---------- */
+function evalForm(candId, stationId, evId) {
+  const c = S.cands.find(x => x.id === candId);
+  const st = stationById(stationId);
+  const prev = evId ? S.mine.find(e => e.id === evId)
+    : (st.kind === 'observation' ? null : S.mine.find(e => e.candidateId === candId && e.station === stationId));
+  const ev = prev ? JSON.parse(JSON.stringify(prev)) : { candidateId: candId, station: stationId, scores: {}, answers: {}, comment: '', focus: '', tone: '' };
+  const myObs = st.kind === 'observation' ? S.mine.filter(e => e.candidateId === candId && e.station === stationId) : [];
+
+  $('#view').innerHTML = `
+    <div class="row" style="justify-content:space-between;margin-top:6px">
+      <button class="btn sm ghost" id="back">→ חזרה לרשימה</button>
+      <span class="pill">${esc(st.name)}</span></div>
+    <div class="card">
+      <div class="row"><div class="num">${esc(c.number)}</div><div><div style="font-weight:700;font-size:1.15rem">${esc(c.name)}</div>
+        <div class="small muted">${esc(confName(c.conference))}${c.group ? ' · קבוצה ' + esc(c.group) : ''}</div></div></div>
+    </div>
+    ${st.kind === 'interview' ? `<div class="card"><h2>שאלות הראיון</h2>${S.cfg.interviewQuestions.map((q, i) => `
+        <label class="f">${esc(q)}</label><textarea data-q="${i}">${esc(ev.answers[i] || '')}</textarea>`).join('')}</div>` : ''}
+    ${st.params.length ? `<div class="card"><h2>ציונים <span class="small muted">(1–${st.max})</span></h2>${st.params.map((p, i) => `
+        <div class="param"><div style="font-weight:500;margin-bottom:6px">${esc(p)}</div>
+          <div class="scores" data-p="${i}">${Array.from({ length: st.max }, (_, k) => k + 1).map(n =>
+            `<button class="sc ${Number(ev.scores[i]) === n ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}</div></div>`).join('')}
+        <p class="small muted" id="sumLine"></p></div>` : ''}
+    ${st.kind === 'observation' ? `<div class="card"><h2>תצפית</h2>
+        <div class="row" id="tones">${[['pos','חיובי'],['mix','מעורב'],['neg','מדאיג']].map(([k, l]) =>
+          `<button class="tone ${k} ${ev.tone === k ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div>
+        <label class="f">מה ראיתי</label><textarea id="comment" placeholder="מה קרה, איפה, ומה זה אומר עליו/ה">${esc(ev.comment)}</textarea></div>
+      ${myObs.length ? `<div class="card"><h2>התצפיות הקודמות שלי</h2>${myObs.map(o => `
+        <div class="ev"><div class="small muted">${fmtTime(o.updatedAt)} ${o.id === ev.id ? '· (בעריכה)' : ''}</div>${esc(o.comment)}
+        ${o.id !== ev.id ? `<div><button class="btn sm soft" data-edit="${o.id}" style="margin-top:6px">עריכה</button></div>` : ''}</div>`).join('')}</div>` : ''}`
+    : `<div class="card"><label class="f" style="margin-top:0">${st.kind === 'interview' ? 'סיכום והערות נוספות' : 'הערכה מילולית'}</label>
+        <textarea id="comment" placeholder="יכולת ביטוי, הקשבה, מנהיגות, יוזמה, שיתוף פעולה, התמודדות עם לחץ…">${esc(ev.comment)}</textarea>
+        <label class="f">דגשים להמשך הכנס</label><textarea id="focus" placeholder="למשל: לבדוק בסימולציה, לשים לב בערב החברתי…">${esc(ev.focus)}</textarea></div>`}
+    <div class="sticky-save"><div class="inner"><button class="btn" id="save">${prev ? 'עדכון' : 'שמירה'}</button></div></div>`;
+
+  const sumLine = () => {
+    const el = $('#sumLine'); if (!el) return;
+    const vals = st.params.map((_, i) => Number(ev.scores[i]) || 0);
+    const sum = vals.reduce((a, b) => a + b, 0);
+    el.textContent = 'סכום: ' + sum + ' מתוך ' + (st.params.length * st.max) + (vals.includes(0) ? ' · חסרים ציונים' : '');
+  };
+  sumLine();
+  $('#back').onclick = evalList;
+  document.querySelectorAll('.scores').forEach(g => g.querySelectorAll('.sc').forEach(b => b.onclick = () => {
+    const p = g.dataset.p, n = Number(b.dataset.n);
+    ev.scores[p] = Number(ev.scores[p]) === n ? '' : n;
+    g.querySelectorAll('.sc').forEach(x => x.classList.toggle('on', Number(x.dataset.n) === Number(ev.scores[p])));
+    sumLine();
+  }));
+  document.querySelectorAll('#tones .tone').forEach(b => b.onclick = () => {
+    ev.tone = ev.tone === b.dataset.k ? '' : b.dataset.k;
+    document.querySelectorAll('#tones .tone').forEach(x => x.classList.toggle('on', x.dataset.k === ev.tone));
+  });
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => evalForm(candId, stationId, b.dataset.edit));
+  $('#save').onclick = async () => {
+    ev.comment = $('#comment') ? $('#comment').value.trim() : '';
+    ev.focus = $('#focus') ? $('#focus').value.trim() : '';
+    document.querySelectorAll('textarea[data-q]').forEach(t => { ev.answers[t.dataset.q] = t.value.trim(); });
+    if (st.kind === 'observation' && !ev.comment) { toast('צריך לכתוב מה ראית'); return; }
+    $('#save').disabled = true;
+    try {
+      const saved = await api('saveEvaluation', { evaluation: ev });
+      const i = S.mine.findIndex(e => e.id === saved.id);
+      if (i >= 0) S.mine[i] = saved; else S.mine.push(saved);
+      if (S.admin) {
+        const j = S.admin.evaluations.findIndex(e => e.id === saved.id);
+        if (j >= 0) S.admin.evaluations[j] = saved; else S.admin.evaluations.push(saved);
+      }
+      toast('נשמר ✓');
+      evalList();
+      window.scrollTo(0, 0);
+    } catch (e) { toast(e.message); $('#save').disabled = false; }
+  };
+  window.scrollTo(0, 0);
+}
+
+/* =================================================================
+   מנהלת: דיון
+   ================================================================= */
+function evalPct(ev, st) {
+  if (!st.params.length) return null;
+  const vals = st.params.map((_, i) => Number(ev.scores[i])).filter(n => n > 0);
+  if (!vals.length) return null;
+  return vals.reduce((a, b) => a + b, 0) / (vals.length * st.max);
+}
+function candStats(cid) {
+  const evs = S.admin.evaluations.filter(e => e.candidateId === cid);
+  const per = {};
+  S.cfg.stations.forEach(st => {
+    const list = evs.filter(e => e.station === st.id);
+    const pcts = list.map(e => evalPct(e, st)).filter(x => x != null);
+    per[st.id] = { n: list.length, pct: pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : null,
+      neg: list.filter(e => e.tone === 'neg').length, pos: list.filter(e => e.tone === 'pos').length };
+  });
+  const scored = Object.values(per).map(p => p.pct).filter(x => x != null);
+  return { per, total: scored.length ? scored.reduce((a, b) => a + b, 0) / scored.length : null, n: evs.length };
+}
+const pctTxt = p => p == null ? '—' : Math.round(p * 100) + '%';
+
+function discussView() {
+  const d = S.discuss = S.discuss || { conf: '', status: '', sort: 'total', q: '' };
+  const accepted = S.cands.filter(c => c.status === 'accepted').length;
+  const scoredStations = S.cfg.stations.filter(s => s.params.length);
+  $('#view').innerHTML = `
+    <div class="counter" style="margin-top:12px"><div>נבחרו עד עכשיו</div><div class="big">${accepted} / ${esc(S.cfg.target)}</div></div>
+    <div class="card">
+      <div class="grid2">
+        <select id="dConf">${confOptions(d.conf)}</select>
+        <select id="dStatus"><option value="">כל הסטטוסים</option><option value="none" ${d.status === 'none' ? 'selected' : ''}>טרם הוחלט</option>
+          ${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${d.status === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
+      </div>
+      <div class="row" style="margin-top:10px"><input id="dQ" class="grow" type="text" placeholder="חיפוש" value="${esc(d.q)}">
+        <button class="btn sm soft" id="refresh">רענון נתונים</button></div>
+    </div>
+    <div class="card scroll-x" style="padding:6px"><table><thead><tr>
+      <th data-s="number">#</th><th data-s="name">שם</th><th data-s="group">קב׳</th>
+      ${scoredStations.map(s => `<th data-s="${s.id}">${esc(s.name)}</th>`).join('')}
+      <th data-s="obs">תצפיות</th><th data-s="total">ציון כולל</th><th data-s="status">החלטה</th></tr></thead>
+      <tbody id="dBody"></tbody></table></div>`;
+  $('#dConf').onchange = e => { d.conf = e.target.value; drawDiscuss(); };
+  $('#dStatus').onchange = e => { d.status = e.target.value; drawDiscuss(); };
+  $('#dQ').oninput = e => { d.q = e.target.value; drawDiscuss(); };
+  $('#refresh').onclick = async () => { $('#refresh').disabled = true; await reload(); discussView(); toast('עודכן'); };
+  document.querySelectorAll('th[data-s]').forEach(th => th.onclick = () => { d.sort = th.dataset.s; drawDiscuss(); });
+  drawDiscuss();
+}
+function drawDiscuss() {
+  const d = S.discuss;
+  const scoredStations = S.cfg.stations.filter(s => s.params.length);
+  const obsSt = S.cfg.stations.find(s => s.kind === 'observation');
+  let rows = S.cands.filter(c => (!d.conf || c.conference === d.conf) &&
+    (!d.status || (d.status === 'none' ? !c.status : c.status === d.status)) &&
+    (!d.q || c.name.includes(d.q) || String(c.number) === d.q))
+    .map(c => ({ c, s: candStats(c.id) }));
+  const key = d.sort;
+  rows.sort((a, b) => {
+    if (key === 'number') return a.c.number - b.c.number;
+    if (key === 'name') return a.c.name.localeCompare(b.c.name, 'he');
+    if (key === 'group') return String(a.c.group).localeCompare(String(b.c.group), 'he');
+    if (key === 'status') return String(a.c.status).localeCompare(String(b.c.status));
+    if (key === 'obs') return (b.s.per[obsSt && obsSt.id] || {}).n - (a.s.per[obsSt && obsSt.id] || {}).n;
+    const va = key === 'total' ? a.s.total : (a.s.per[key] || {}).pct;
+    const vb = key === 'total' ? b.s.total : (b.s.per[key] || {}).pct;
+    return (vb == null ? -1 : vb) - (va == null ? -1 : va);
+  });
+  $('#dBody').innerHTML = rows.map(({ c, s }) => {
+    const ob = obsSt ? s.per[obsSt.id] : null;
+    return `<tr class="click" data-id="${c.id}">
+      <td>${esc(c.number)}</td><td style="font-weight:600;white-space:nowrap">${esc(c.name)}</td><td>${esc(c.group)}</td>
+      ${scoredStations.map(st => { const p = s.per[st.id]; return `<td>${pctTxt(p.pct)}${p.n > 1 ? `<span class="small muted"> (${p.n})</span>` : ''}</td>`; }).join('')}
+      <td>${ob && ob.n ? `${ob.pos ? '<span class="pill ok">+' + ob.pos + '</span> ' : ''}${ob.neg ? '<span class="pill bad">!' + ob.neg + '</span> ' : ''}<span class="small muted">${ob.n}</span>` : '—'}</td>
+      <td><div style="font-weight:700">${pctTxt(s.total)}</div><div class="bar"><i style="width:${s.total == null ? 0 : Math.round(s.total * 100)}%"></i></div></td>
+      <td>${c.status ? `<span class="pill ${STATUS[c.status].cls}">${STATUS[c.status].label}</span>` : ''}</td></tr>`;
+  }).join('') || `<tr><td colspan="9" class="center muted">אין מועמדים</td></tr>`;
+  document.querySelectorAll('#dBody tr.click').forEach(tr => tr.onclick = () => candDetail(tr.dataset.id));
+}
+
+function candDetail(cid) {
+  const c = S.cands.find(x => x.id === cid);
+  const s = candStats(cid);
+  const evs = S.admin.evaluations.filter(e => e.candidateId === cid);
+  const html = `
+    <div class="row"><div class="num">${esc(c.number)}</div><div class="grow">
+      <div style="font-weight:700;font-size:1.2rem">${esc(c.name)}</div>
+      <div class="small muted">${esc(confName(c.conference))}${c.group ? ' · קבוצה ' + esc(c.group) : ''}${c.city ? ' · ' + esc(c.city) : ''}${c.school ? ' · ' + esc(c.school) : ''}</div></div>
+      <div class="center"><div class="big">${pctTxt(s.total)}</div><div class="small muted">${s.n} חוות דעת</div></div></div>
+    <div class="card" style="margin-top:12px"><h2>החלטה</h2>
+      <div class="row">${Object.entries(STATUS).map(([k, v]) => `<button class="btn sm ${c.status === k ? '' : 'ghost'}" data-st="${k}">${v.label}</button>`).join('')}
+        <button class="btn sm soft" data-st="">ניקוי</button></div>
+      <label class="f">הערות מהדיון</label><textarea id="aNote">${esc(c.adminNote)}</textarea>
+      <button class="btn sm" id="saveNote" style="margin-top:8px">שמירת הערה</button>
+    </div>
+    ${S.cfg.stations.map(st => {
+      const list = evs.filter(e => e.station === st.id);
+      const p = s.per[st.id];
+      return `<div class="station-box"><div class="row" style="justify-content:space-between">
+          <b>${esc(st.name)}</b><span class="pill ${list.length ? '' : 'acc'}">${list.length ? (st.params.length ? pctTxt(p.pct) + ' · ' : '') + list.length + ' חוו״ד' : 'אין עדיין'}</span></div>
+        ${list.map(e => evCard(e, st)).join('')}</div>`;
+    }).join('')}`;
+  modal(html, (m, close) => {
+    m.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
+      try {
+        await api('saveCandidate', { candidate: { id: cid, status: b.dataset.st } });
+        c.status = b.dataset.st; close(); candDetail(cid); drawDiscussIfOpen();
+      } catch (e) { toast(e.message); }
+    });
+    $('#saveNote', m).onclick = async () => {
+      try { await api('saveCandidate', { candidate: { id: cid, adminNote: $('#aNote', m).value } }); c.adminNote = $('#aNote', m).value; toast('נשמר'); }
+      catch (e) { toast(e.message); }
+    };
+  });
+}
+function drawDiscussIfOpen() { if (S.tab === 'discuss') discussView(); }
+function evCard(e, st) {
+  const toneMap = { pos: ['ok', 'חיובי'], mix: ['warn', 'מעורב'], neg: ['bad', 'מדאיג'] };
+  const scoreTxt = st.params.map((p, i) => e.scores[i] ? `${esc(p)}: <b>${e.scores[i]}</b>` : '').filter(Boolean).join(' · ');
+  const answers = st.kind === 'interview' ? S.cfg.interviewQuestions.map((q, i) => e.answers[i] ? `<div class="qa"><b>${esc(q)}</b>${esc(e.answers[i])}</div>` : '').join('') : '';
+  return `<div class="ev"><div class="row" style="justify-content:space-between"><span class="who">${esc(e.evaluator)}</span>
+      <span class="small muted">${fmtTime(e.updatedAt)}</span></div>
+    ${e.tone ? `<span class="pill ${toneMap[e.tone][0]}">${toneMap[e.tone][1]}</span>` : ''}
+    ${scoreTxt ? `<div class="small" style="margin:4px 0">${scoreTxt}</div>` : ''}
+    ${answers ? `<details style="margin:6px 0"><summary class="small" style="cursor:pointer;color:var(--brand)">תשובות הראיון</summary>${answers}</details>` : ''}
+    ${e.comment ? `<div style="white-space:pre-wrap">${esc(e.comment)}</div>` : ''}
+    ${e.focus ? `<div class="small" style="margin-top:4px"><b>דגשים:</b> ${esc(e.focus)}</div>` : ''}</div>`;
+}
+
+/* =================================================================
+   מנהלת: מועמדים
+   ================================================================= */
+function candsView() {
+  const conf = S.candConf || '1';
+  $('#view').innerHTML = `
+    <div class="card"><h2>הוספת מועמדים מרשימה</h2>
+      <p class="small muted">שורה לכל מועמד/ת. אפשר להדביק ישר מגוגל שיטס. סדר העמודות: שם, טלפון, קבוצה, אימייל, יישוב, בית ספר (רק השם חובה). המספרים יינתנו אוטומטית.</p>
+      <select id="impConf" style="margin-bottom:8px">${confOptions(conf, false)}</select>
+      <textarea id="impText" placeholder="ישראל ישראלי, 0501234567, א"></textarea>
+      <button class="btn" id="impGo" style="margin-top:8px">הוספה</button>
+    </div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">כל המועמדים (${S.cands.length})</h2>
+      <button class="btn sm soft" id="addOne">+ מועמד/ת</button></div>
+      <select id="lConf" style="margin-top:10px">${confOptions(S.listConf || '')}</select>
+      <div class="list" id="allList" style="margin-top:6px"></div></div>`;
+  $('#impConf').onchange = e => { S.candConf = e.target.value; };
+  $('#impGo').onclick = async () => {
+    const text = $('#impText').value;
+    if (!text.trim()) return;
+    $('#impGo').disabled = true;
+    try { const added = await api('importCandidates', { text, conference: $('#impConf').value }); toast('נוספו ' + added.length); await reload(); candsView(); }
+    catch (e) { toast(e.message); $('#impGo').disabled = false; }
+  };
+  $('#addOne').onclick = () => editCand(null);
+  $('#lConf').onchange = e => { S.listConf = e.target.value; drawAll(); };
+  drawAll();
+}
+function drawAll() {
+  const list = S.cands.filter(c => !S.listConf || c.conference === S.listConf).sort((a, b) => a.number - b.number);
+  $('#allList').innerHTML = list.map(c => `<div class="item" data-id="${c.id}"><div class="num">${esc(c.number)}</div>
+    <div class="grow"><div style="font-weight:600">${esc(c.name)}</div><div class="small muted">${esc(confName(c.conference))}${c.group ? ' · ' + esc(c.group) : ''}${c.phone ? ' · ' + esc(c.phone) : ''}</div></div></div>`).join('') ||
+    '<p class="muted center">עוד אין מועמדים</p>';
+  document.querySelectorAll('#allList .item').forEach(it => it.onclick = () => editCand(it.dataset.id));
+}
+function editCand(id) {
+  const c = id ? S.cands.find(x => x.id === id) : { conference: S.candConf || '1' };
+  const F = [['name', 'שם מלא'], ['phone', 'טלפון'], ['email', 'אימייל'], ['group', 'קבוצה'], ['city', 'יישוב'], ['school', 'בית ספר']];
+  modal(`<h2>${id ? 'עריכת מועמד/ת #' + esc(c.number) : 'מועמד/ת חדש/ה'}</h2>
+    <label class="f">כנס</label><select id="e_conference">${confOptions(c.conference, false)}</select>
+    ${F.map(([k, l]) => `<label class="f">${l}</label><input id="e_${k}" type="text" value="${esc(c[k] || '')}">`).join('')}
+    <div class="row" style="margin-top:16px"><button class="btn" id="eSave">שמירה</button>
+    ${id ? '<button class="btn danger" id="eDel">מחיקה</button>' : ''}</div>`, (m, close) => {
+    $('#eSave', m).onclick = async () => {
+      const obj = { conference: $('#e_conference', m).value };
+      if (id) obj.id = id;
+      F.forEach(([k]) => obj[k] = $('#e_' + k, m).value.trim());
+      if (!obj.name) { toast('חסר שם'); return; }
+      try { await api('saveCandidate', { candidate: obj }); close(); await reload(); candsView(); toast('נשמר'); }
+      catch (e) { toast(e.message); }
+    };
+    const del = $('#eDel', m);
+    if (del) del.onclick = async () => {
+      if (!confirm('למחוק את ' + c.name + ' וכל חוות הדעת עליו/ה? אי אפשר לבטל.')) return;
+      try { await api('deleteCandidate', { id }); close(); await reload(); candsView(); toast('נמחק'); }
+      catch (e) { toast(e.message); }
+    };
+  });
+}
+
+/* =================================================================
+   מנהלת: ראיונות וזימונים
+   ================================================================= */
+function interviewsView() {
+  const conf = S.ivConf || Object.keys(S.cfg.conferences)[0];
+  S.ivConf = conf;
+  const rooms = S.rooms = S.rooms || LS.get('mal_rooms', [{ place: '', interviewer: '' }]);
+  const staffNames = (S.admin.staff || []).map(s => s.name);
+  const date = (S.cfg.conferences[conf] || {}).date;
+  const list = S.cands.filter(c => c.conference === conf)
+    .sort((a, b) => String(a.interviewTime || '99').localeCompare(String(b.interviewTime || '99')) || a.number - b.number);
+  const upcoming = date === todayStr() ? list.filter(c => { const m = minutesUntil(date, c.interviewTime); return m != null && m >= -5 && m <= 30; }) : [];
+
+  $('#view').innerHTML = `
+    <div class="card"><select id="ivConf">${confOptions(conf, false)}</select>
+      ${!date ? '<p class="small" style="color:var(--bad)">לא הוגדר תאריך לכנס הזה (בהגדרות). בלי תאריך אין תזכורות אוטומטיות.</p>' : ''}</div>
+    ${upcoming.length ? `<div class="card" style="border-color:var(--accent)"><h2>⏰ בחצי השעה הקרובה</h2>${upcoming.map(c => ivRow(c, true)).join('')}</div>` : ''}
+    <div class="card"><h2>שיבוץ אוטומטי</h2>
+      <p class="small muted">המערכת תשבץ את כל מועמדי הכנס לפי קבוצה, במקביל בכל החדרים.</p>
+      <div class="grid2"><div><label class="f">שעת התחלה</label><input id="asStart" type="time" value="${esc(LS.get('mal_as_start', '20:00'))}"></div>
+        <div><label class="f">דקות לראיון</label><input id="asDur" type="number" value="${esc(LS.get('mal_as_dur', 15))}"></div></div>
+      <label class="f">חדרים ומראיינים</label>
+      <div id="roomsBox">${rooms.map((r, i) => `<div class="row" style="margin:6px 0">
+        <input class="grow" type="text" placeholder="מקום (למשל: חדר מורים)" data-r="${i}" data-k="place" value="${esc(r.place)}">
+        <select class="grow" data-r="${i}" data-k="interviewer"><option value="">מראיין/ת…</option>${staffNames.map(n => `<option ${n === r.interviewer ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        <button class="btn sm danger" data-del="${i}">×</button></div>`).join('')}</div>
+      <button class="btn sm soft" id="addRoom">+ חדר</button>
+      <label class="row small" style="margin-top:10px"><input type="checkbox" id="asEmpty"> רק מי שעוד אין לו שעה</label>
+      <button class="btn" id="asGo" style="margin-top:10px">שיבוץ</button></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">לוח ראיונות</h2>
+        <button class="btn sm accent" id="pubAll">פרסום זימונים לכולם</button></div>
+      <p class="small muted">"פרסום זימונים" שולח לכל מועמד/ת הודעה אישית עם השעה והמקום. הם יראו אותה בעמוד הכנס ובמייל, אם הוזן.</p>
+      <div id="ivList">${list.map(c => ivRow(c, false)).join('') || '<p class="muted">אין מועמדים בכנס הזה</p>'}</div>
+      <div class="sticky-save"><div class="inner"><button class="btn" id="ivSave">שמירת שינויים בלוח</button></div></div></div>`;
+
+  $('#ivConf').onchange = e => { S.ivConf = e.target.value; interviewsView(); };
+  const syncRooms = () => { document.querySelectorAll('#roomsBox [data-r]').forEach(el => { rooms[el.dataset.r][el.dataset.k] = el.value; }); LS.set('mal_rooms', rooms); };
+  document.querySelectorAll('#roomsBox [data-r]').forEach(el => el.onchange = syncRooms);
+  document.querySelectorAll('#roomsBox [data-del]').forEach(b => b.onclick = () => { syncRooms(); rooms.splice(Number(b.dataset.del), 1); if (!rooms.length) rooms.push({ place: '', interviewer: '' }); interviewsView(); });
+  $('#addRoom').onclick = () => { syncRooms(); rooms.push({ place: '', interviewer: '' }); interviewsView(); };
+  $('#asGo').onclick = async () => {
+    syncRooms();
+    const start = $('#asStart').value, dur = $('#asDur').value;
+    LS.set('mal_as_start', start); LS.set('mal_as_dur', dur);
+    if (!confirm('לשבץ את מועמדי ' + confName(conf) + '? שעות קיימות יוחלפו' + ($('#asEmpty').checked ? ' (רק למי שאין)' : '') + '.')) return;
+    try {
+      const n = await api('autoSchedule', { conference: conf, start, duration: dur, rooms, onlyEmpty: $('#asEmpty').checked });
+      toast('שובצו ' + n); await reload(); interviewsView();
+    } catch (e) { toast(e.message); }
+  };
+  $('#ivSave').onclick = async () => {
+    const changes = [];
+    document.querySelectorAll('#ivList [data-cid]').forEach(row => {
+      const id = row.dataset.cid, c = S.cands.find(x => x.id === id);
+      const t = $('[data-k=interviewTime]', row).value, p = $('[data-k=interviewPlace]', row).value.trim(), iv = $('[data-k=interviewer]', row).value;
+      if (t !== (c.interviewTime || '') || p !== (c.interviewPlace || '') || iv !== (c.interviewer || '')) changes.push({ id, interviewTime: t, interviewPlace: p, interviewer: iv });
+    });
+    if (!changes.length) { toast('אין שינויים'); return; }
+    try { await api('saveCandidatesBulk', { candidates: changes }); toast('נשמרו ' + changes.length); await reload(); interviewsView(); }
+    catch (e) { toast(e.message); }
+  };
+  $('#pubAll').onclick = () => publishInvites(list.filter(c => c.interviewTime));
+  bindIvButtons();
+}
+function ivRow(c, compact) {
+  const staffNames = (S.admin.staff || []).map(s => s.name);
+  const mins = minutesUntil((S.cfg.conferences[c.conference] || {}).date, c.interviewTime);
+  const remind = `היי ${firstName(c.name)}, ממתינים לך לראיון האישי${mins != null && mins > 0 ? ` בעוד ${mins} דקות` : ''}${c.interviewPlace ? ' ב' + c.interviewPlace : ''}. בהצלחה! צוות עיינות`;
+  const invite = `היי ${firstName(c.name)}, הראיון האישי שלך בכנס נקבע לשעה ${c.interviewTime || '—'}${c.interviewPlace ? ' ב' + c.interviewPlace : ''}. מחכים לך! צוות עיינות`;
+  const wa = c.phone ? `<a class="btn sm wa" target="_blank" href="${esc(waLink(c.phone, remind))}">תזכורת</a>
+      <a class="btn sm soft" target="_blank" href="${esc(waLink(c.phone, invite))}">זימון</a>` : '<span class="small muted">אין טלפון</span>';
+  if (compact) return `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)">
+      <b style="min-width:48px">${esc(c.interviewTime)}</b><div class="grow">${esc(c.name)} <span class="small muted">${esc(c.interviewPlace)} · ${esc(c.interviewer)}</span></div>
+      ${wa}<button class="btn sm ghost" data-pm="${c.id}">הודעה</button></div>`;
+  return `<div data-cid="${c.id}" style="padding:10px 0;border-bottom:1px solid var(--line)">
+    <div class="row"><span class="num" style="min-width:32px;height:32px">${esc(c.number)}</span><b class="grow">${esc(c.name)}</b>
+      ${c.group ? `<span class="pill">${esc(c.group)}</span>` : ''}</div>
+    <div class="row" style="margin-top:6px">
+      <input type="time" data-k="interviewTime" value="${esc(c.interviewTime)}" style="width:118px">
+      <input type="text" class="grow" data-k="interviewPlace" placeholder="מקום" value="${esc(c.interviewPlace)}">
+      <select class="grow" data-k="interviewer"><option value="">מראיין/ת</option>${staffNames.map(n => `<option ${n === c.interviewer ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+    <div class="row" style="margin-top:6px">${wa}<button class="btn sm ghost" data-pm="${c.id}">הודעה אישית</button></div></div>`;
+}
+function bindIvButtons() {
+  document.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => personalMsg(b.dataset.pm));
+}
+function personalMsg(cid) {
+  const c = S.cands.find(x => x.id === cid);
+  modal(`<h2>הודעה אישית ל${esc(c.name)}</h2>
+    <p class="small muted">ההודעה תופיע ל${esc(firstName(c.name))} בעמוד הכנס (תחת "הראיון שלי").</p>
+    <textarea id="pmText">היי ${esc(firstName(c.name))}, ממתינים לך לראיון האישי בעוד 5 דקות${c.interviewPlace ? ' ב' + esc(c.interviewPlace) : ''}.</textarea>
+    <label class="row small" style="margin-top:8px"><input type="checkbox" id="pmEmail" ${c.email ? '' : 'disabled'}> לשלוח גם במייל ${c.email ? '' : '(אין מייל)'}</label>
+    <div class="row" style="margin-top:12px"><button class="btn" id="pmGo">פרסום</button>
+      ${c.phone ? '<button class="btn wa" id="pmWa">פרסום + וואטסאפ</button>' : ''}</div>`, (m, close) => {
+    const send = async (wa) => {
+      const text = $('#pmText', m).value.trim();
+      if (!text) return;
+      try {
+        await api('postAnnouncement', { text, candidateId: cid, email: $('#pmEmail', m).checked });
+        if (wa) window.open(waLink(c.phone, text), '_blank');
+        toast('נשלח'); close();
+      } catch (e) { toast(e.message); }
+    };
+    $('#pmGo', m).onclick = () => send(false);
+    const w = $('#pmWa', m); if (w) w.onclick = () => send(true);
+  });
+}
+function publishInvites(list) {
+  if (!list.length) { toast('אין מועמדים עם שעת ראיון'); return; }
+  const tpl = 'היי {שם}, הראיון האישי שלך בכנס נקבע לשעה {שעה}{מקום}. מחכים לך!';
+  modal(`<h2>פרסום זימונים (${list.length})</h2>
+    <p class="small muted">כל מועמד/ת יקבל/תקבל הודעה אישית. {שם}, {שעה} ו־{מקום} יוחלפו אוטומטית.</p>
+    <textarea id="tpl">${esc(tpl)}</textarea>
+    <label class="row small" style="margin-top:8px"><input type="checkbox" id="tplEmail"> לשלוח גם במייל (למי שהוזן מייל)</label>
+    <button class="btn" id="tplGo" style="margin-top:12px">פרסום לכולם</button>`, (m, close) => {
+    $('#tplGo', m).onclick = async () => {
+      const t = $('#tpl', m).value;
+      const items = list.map(c => ({ candidateId: c.id, text: t.replace(/\{שם\}/g, firstName(c.name)).replace(/\{שעה\}/g, c.interviewTime).replace(/\{מקום\}/g, c.interviewPlace ? ' ב' + c.interviewPlace : '') }));
+      $('#tplGo', m).disabled = true;
+      try { const r = await api('postPersonalBulk', { items, email: $('#tplEmail', m).checked }); toast('פורסמו ' + r.count + (r.emailed ? ' · נשלחו ' + r.emailed + ' מיילים' : '')); close(); }
+      catch (e) { toast(e.message); $('#tplGo', m).disabled = false; }
+    };
+  });
+}
+
+/* =================================================================
+   מנהלת: הודעות כלליות
+   ================================================================= */
+function msgsView() {
+  const anns = S.admin.announcements;
+  const templates = ['מתכנסים עכשיו לפתיחה, מחכים לכם!', 'ארוחת ערב מוגשת עכשיו בחדר האוכל.', 'שינוי בלו״ז: ', 'תזכורת: מחר השכמה ב־7:15. לילה טוב!'];
+  $('#view').innerHTML = `
+    <div class="card"><h2>הודעה חדשה</h2>
+      <div class="row" style="margin-bottom:8px">${templates.map(t => `<button class="btn sm soft" data-t="${esc(t)}">${esc(t.slice(0, 22))}…</button>`).join('')}</div>
+      <textarea id="mText" placeholder="מה רוצים לעדכן?"></textarea>
+      <div class="grid2" style="margin-top:8px"><select id="mConf"><option value="">לכל הכנסים</option>${confOptions('', false)}</select>
+        <label class="row small"><input type="checkbox" id="mEmail"> גם במייל</label></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="mGo">פרסום בעמוד הכנס</button>
+        <button class="btn ghost" id="mCopy">העתקה לוואטסאפ</button></div></div>
+    <div class="card"><h2>הודעות שפורסמו</h2>${anns.filter(a => !a.candidateId).map(a => `
+      <div class="msg"><div class="row" style="justify-content:space-between"><span class="t">${fmtTime(a.createdAt)} · ${a.conference ? esc(confName(a.conference)) : 'כולם'} · ${esc(a.author)}</span>
+        <button class="btn sm danger" data-del="${a.id}">מחיקה</button></div>${esc(a.text)}</div>`).join('') || '<p class="muted">עוד אין</p>'}</div>
+    <div class="card"><h2>הודעות אישיות אחרונות</h2>${anns.filter(a => a.candidateId).slice(0, 30).map(a => {
+      const c = S.cands.find(x => x.id === a.candidateId);
+      return `<div class="msg"><div class="row" style="justify-content:space-between"><span class="t">${fmtTime(a.createdAt)} · אל: ${esc(c ? c.name : '?')}</span>
+        <button class="btn sm danger" data-del="${a.id}">מחיקה</button></div>${esc(a.text)}</div>`; }).join('') || '<p class="muted">עוד אין</p>'}</div>`;
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { $('#mText').value = b.dataset.t; $('#mText').focus(); });
+  $('#mGo').onclick = async () => {
+    const text = $('#mText').value.trim(); if (!text) return;
+    $('#mGo').disabled = true;
+    try {
+      const r = await api('postAnnouncement', { text, conference: $('#mConf').value, email: $('#mEmail').checked });
+      toast('פורסם' + (r.emailed ? ' · ' + r.emailed + ' מיילים' : '')); await reload(); msgsView();
+    } catch (e) { toast(e.message); $('#mGo').disabled = false; }
+  };
+  $('#mCopy').onclick = () => { navigator.clipboard.writeText($('#mText').value).then(() => toast('הועתק, אפשר להדביק בקבוצה')); };
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!confirm('למחוק את ההודעה?')) return;
+    try { await api('deleteAnnouncement', { id: b.dataset.del }); await reload(); msgsView(); } catch (e) { toast(e.message); }
+  });
+}
+
+/* =================================================================
+   מנהלת: לו"ז
+   ================================================================= */
+const DEFAULT_SCHED = [
+  ['חמישי', '12:00', 'רישום', ''], ['חמישי', '12:30', 'התכנסות ושיחת פתיחה', 'ויצמן'],
+  ['חמישי', '13:15', 'יחידה ראשונה', ''], ['חמישי', '14:15', 'הפסקה', ''],
+  ['חמישי', '14:45', 'יחידה שנייה', ''], ['חמישי', '15:45', 'הפסקה', ''],
+  ['חמישי', '16:15', 'יחידה שלישית', ''], ['חמישי', '17:15', 'הפסקה', ''],
+  ['חמישי', '17:45', 'ראיונות אישיים (השעה האישית שלך מופיעה למעלה)', ''],
+  ['חמישי', '18:45', 'ארוחת ערב', 'חדר האוכל'], ['חמישי', '20:00', 'ערב חברתי: פעילות', ''],
+  ['חמישי', '21:30', 'ערב חברתי: מעגלי שיח', ''], ['שישי', '07:15', 'השכמה וסידור אזור הלינה', ''],
+  ['שישי', '07:45', 'ארוחת בוקר', 'חדר האוכל'], ['שישי', '08:30', 'תחנות: סיור בכפר, פעילות חוץ, סימולציות', ''],
+  ['שישי', '11:30', 'שיחת סיכום ויציאה הביתה', '']
+];
+function schedView() {
+  let items = S.admin.schedule.map(x => Object.assign({}, x));
+  const draw = () => {
+    $('#view').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">לו״ז הכנס</h2>
+        <button class="btn sm soft" id="sDef">טעינת לו״ז תשפ״ו</button></div>
+      <p class="small muted">כנס ריק = מופיע בשני הכנסים.</p>
+      <div id="sRows">${items.map((it, i) => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)">
+        <select data-i="${i}" data-k="conference" style="width:110px"><option value="">שניהם</option>${confOptions(it.conference, false)}</select>
+        <input data-i="${i}" data-k="day" type="text" placeholder="יום" value="${esc(it.day)}" style="width:80px">
+        <input data-i="${i}" data-k="time" type="time" value="${esc(it.time)}" style="width:110px">
+        <input data-i="${i}" data-k="title" type="text" class="grow" placeholder="מה" value="${esc(it.title)}">
+        <input data-i="${i}" data-k="place" type="text" placeholder="איפה" value="${esc(it.place)}" style="width:120px">
+        <button class="btn sm danger" data-x="${i}">×</button></div>`).join('')}</div>
+      <button class="btn sm soft" id="sAdd" style="margin-top:8px">+ שורה</button></div>
+      <div class="sticky-save"><div class="inner"><button class="btn" id="sSave">שמירת הלו״ז</button></div></div>`;
+    const sync = () => document.querySelectorAll('#sRows [data-i]').forEach(el => { items[el.dataset.i][el.dataset.k] = el.value; });
+    $('#sAdd').onclick = () => { sync(); items.push({ conference: '', day: items.length ? items[items.length - 1].day : 'חמישי', time: '', title: '', place: '' }); draw(); };
+    document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { sync(); items.splice(Number(b.dataset.x), 1); draw(); });
+    $('#sDef').onclick = () => { if (items.length && !confirm('להחליף את הלו״ז הקיים?')) return; items = DEFAULT_SCHED.map(([day, time, title, place]) => ({ conference: '', day, time, title, place })); draw(); };
+    $('#sSave').onclick = async () => {
+      sync();
+      try { await api('saveSchedule', { items: items.filter(x => x.title) }); toast('הלו״ז נשמר'); await reload(); }
+      catch (e) { toast(e.message); }
+    };
+  };
+  draw();
+}
+
+/* =================================================================
+   מנהלת: הגדרות
+   ================================================================= */
+function settingsView() {
+  const cfg = JSON.parse(JSON.stringify(S.cfg));
+  const staff = S.admin.staff.map(s => s.name).join('\n');
+  const draw = () => {
+    $('#view').innerHTML = `
+      <div class="card"><h2>כללי</h2>
+        <label class="f">כותרת</label><input id="gTitle" type="text" value="${esc(cfg.title)}">
+        <label class="f">כמה בוחרים</label><input id="gTarget" type="number" value="${esc(cfg.target)}">
+        ${Object.keys(cfg.conferences).map(k => `<div class="grid2"><div><label class="f">שם ${k}</label><input data-cn="${k}" type="text" value="${esc(cfg.conferences[k].name)}"></div>
+          <div><label class="f">תאריך (היום הראשון)</label><input data-cd="${k}" type="date" value="${esc(cfg.conferences[k].date)}"></div></div>`).join('')}
+        <label class="row" style="margin-top:12px"><input type="checkbox" id="gAuto" ${cfg.autoEmail ? 'checked' : ''}> תזכורת אוטומטית במייל כ־10 דקות לפני הראיון (למי שהוזן מייל)</label>
+      </div>
+      <div class="card"><h2>צוות (שם בכל שורה)</h2><textarea id="gStaff" style="min-height:140px">${esc(staff)}</textarea>
+        <button class="btn sm" id="saveStaff" style="margin-top:8px">שמירת הצוות</button></div>
+      <div class="card"><h2>קודים</h2>
+        <p class="small muted">קוד הצוות הנוכחי: <b>${esc(S.admin.codes.staff)}</b></p>
+        <div class="grid2"><input id="cStaff" type="text" placeholder="קוד צוות חדש"><input id="cAdmin" type="text" placeholder="קוד מנהלת חדש"></div>
+        <button class="btn sm" id="saveCodes" style="margin-top:8px">עדכון קודים</button></div>
+      <div class="card"><h2>תחנות ופרמטרים</h2>
+        ${cfg.stations.map((s, i) => `<div class="station-box">
+          <div class="row"><input class="grow" type="text" data-si="${i}" data-k="name" value="${esc(s.name)}">
+            <select data-si="${i}" data-k="kind" style="width:130px">${[['unit','סדנה / ציונים'],['interview','ראיון אישי'],['observation','תצפית חופשית']].map(([k, l]) => `<option value="${k}" ${s.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+            <button class="btn sm danger" data-sx="${i}">×</button></div>
+          ${s.kind !== 'observation' ? `<label class="f">פרמטרים (מופרדים בפסיק)</label><input type="text" data-si="${i}" data-k="params" value="${esc(s.params.join(', '))}">
+          <label class="f">ציון מקסימלי</label><input type="number" data-si="${i}" data-k="max" value="${esc(s.max)}" style="width:100px">` : ''}</div>`).join('')}
+        <button class="btn sm soft" id="addSt">+ תחנה</button></div>
+      <div class="card"><h2>שאלות הראיון האישי (שאלה בכל שורה)</h2>
+        <textarea id="gQs" style="min-height:220px">${esc(cfg.interviewQuestions.join('\n'))}</textarea></div>
+      <div class="sticky-save"><div class="inner"><button class="btn" id="saveCfg">שמירת ההגדרות</button></div></div>`;
+
+    const sync = () => {
+      cfg.title = $('#gTitle').value.trim(); cfg.target = Number($('#gTarget').value) || 14; cfg.autoEmail = $('#gAuto').checked;
+      document.querySelectorAll('[data-cn]').forEach(el => cfg.conferences[el.dataset.cn].name = el.value);
+      document.querySelectorAll('[data-cd]').forEach(el => cfg.conferences[el.dataset.cd].date = el.value);
+      document.querySelectorAll('[data-si]').forEach(el => {
+        const s = cfg.stations[el.dataset.si], k = el.dataset.k;
+        if (k === 'params') s.params = el.value.split(',').map(x => x.trim()).filter(Boolean);
+        else if (k === 'max') s.max = Number(el.value) || 6;
+        else s[k] = el.value;
+      });
+      cfg.stations.forEach(s => { if (s.kind === 'observation') { s.params = []; s.max = 0; } else if (!s.max) s.max = 6; });
+      cfg.interviewQuestions = $('#gQs').value.split('\n').map(x => x.trim()).filter(Boolean);
+    };
+    document.querySelectorAll('[data-k=kind]').forEach(el => el.onchange = () => { sync(); draw(); });
+    document.querySelectorAll('[data-sx]').forEach(b => b.onclick = () => {
+      if (!confirm('למחוק את התחנה? חוות דעת שכבר נכתבו בה לא יוצגו.')) return;
+      sync(); cfg.stations.splice(Number(b.dataset.sx), 1); draw();
+    });
+    $('#addSt').onclick = () => { sync(); cfg.stations.push({ id: 's' + Date.now().toString(36), name: 'תחנה חדשה', kind: 'unit', max: 6, params: [] }); draw(); };
+    $('#saveCfg').onclick = async () => {
+      sync();
+      try { await api('saveConfig', { config: cfg }); S.cfg = cfg; S.admin.config = cfg; toast('ההגדרות נשמרו'); }
+      catch (e) { toast(e.message); }
+    };
+    $('#saveStaff').onclick = async () => {
+      const names = $('#gStaff').value.split('\n').map(x => x.trim()).filter(Boolean);
+      try { await api('saveStaff', { names }); S.admin.staff = names.map(n => ({ name: n, active: 'TRUE' })); toast('הצוות נשמר'); }
+      catch (e) { toast(e.message); }
+    };
+    $('#saveCodes').onclick = async () => {
+      const sc = $('#cStaff').value.trim(), ac = $('#cAdmin').value.trim();
+      if (!sc && !ac) return;
+      try {
+        await api('setCodes', { staffCode: sc, adminCode: ac });
+        if (ac) { session.code = ac; LS.set('mal_session', session); }
+        if (sc) S.admin.codes.staff = sc;
+        toast('הקודים עודכנו'); draw();
+      } catch (e) { toast(e.message); }
+    };
+  };
+  draw();
+}
+
+route();
+</script>
+</body>
+</html>
