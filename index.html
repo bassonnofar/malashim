@@ -144,6 +144,10 @@
   .tone.on.neg{background:var(--note-p);border:2px solid var(--bad)}
   details summary{font-weight:700}
   .hidden{display:none!important}
+  .gchip{display:inline-flex;align-items:center;gap:5px;font-weight:600;white-space:nowrap}
+  .gchip i{width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(31,47,92,.45);display:inline-block;flex-shrink:0}
+  .map-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;align-items:center;padding:4px 0}
+  .prev-table td,.prev-table th{font-size:.8rem;padding:5px 4px;white-space:nowrap}
   .btn,.tab,.sc,.num,.pill,.tone{flex-shrink:0;white-space:nowrap}
   .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;line-height:1.2}
   .btn.sm{min-height:38px;padding:6px 14px}
@@ -210,6 +214,11 @@ function waLink(phone, text) {
 const TITLE = 'כנס מלש"שים עיינות תשפ"ז';
 function cfgTitle(t) { return !t || t === 'כנס מלש"שים — עיינות' ? TITLE : t; }
 function fmtDate(d) { const p = String(d).split('-'); return p.length === 3 ? Number(p[2]) + '.' + Number(p[1]) : d; }
+function groupChip(name, color) {
+  if (!name && !color) return '';
+  const bg = color || '#e7ebf6';
+  return `<span class="gchip"><i style="background:${esc(bg)}"></i>${esc(name || '')}</span>`;
+}
 function firstName(n) { return String(n || '').split(' ')[0]; }
 function todayStr() {
   const d = new Date();
@@ -304,6 +313,8 @@ function renderPublic() {
   const cc = info.conferences[pub.conf] || {};
   $('#pSub').textContent = (cc.name || '') + (cc.date ? ' · ' + fmtDate(cc.date) : '') + ' · לו״ז, עדכונים והראיון האישי שלך';
   const keys = Object.keys(info.conferences);
+  if (pub.my && pub.my.conference) pub.conf = pub.my.conference;
+  $('#confTabs').classList.toggle('hidden', !!(pub.my && pub.my.conference));
   $('#confTabs').innerHTML = keys.map(k => `<button class="tab ${k === pub.conf ? 'on' : ''}" data-k="${k}">${esc(info.conferences[k].name)}${info.conferences[k].date ? ' · ' + fmtDate(info.conferences[k].date) : ''}</button>`).join('');
   $('#confTabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { pub.conf = b.dataset.k; LS.set('mal_conf', pub.conf); renderPublic(); });
 
@@ -324,10 +335,12 @@ function renderPublic() {
 async function loadMy(silent) {
   try {
     pub.my = await api('myInfo', { number: pub.myNum });
+    if (pub.my.conference && pub.info && pub.conf !== pub.my.conference) { pub.conf = pub.my.conference; renderPublic(); }
     const seen = LS.get('mal_seen_msgs', 0);
     if (silent && pub.my.messages.length > seen) notify('הודעה חדשה מצוות הכנס', pub.my.messages[0].text);
     LS.set('mal_seen_msgs', pub.my.messages.length);
     renderMy();
+    if (pub.info) renderPublic();
   } catch (e) {
     if (!silent) { pub.my = null; pub.myErr = e.message; renderMy(); }
   }
@@ -337,8 +350,8 @@ function renderMy() {
   if (!box) return;
   if (!pub.myNum || !pub.my) {
     box.innerHTML = `<div class="card"><h2>הראיון האישי שלי</h2>
-      <p class="small muted">הקלידו את מספר תעודת הזהות שלכם כדי לראות מתי ואיפה הראיון שלכם ולקבל הודעות אישיות.</p>
-      <div class="row"><input id="myNum" class="grow" type="text" inputmode="numeric" autocomplete="off" placeholder="מספר תעודת זהות" value="${esc(pub.myNum)}">
+      <p class="small muted">הקלידו את מספר הטלפון שאיתו נרשמתם כדי לראות את הלו״ז של הכנס שלכם, מתי ואיפה הראיון שלכם, ולקבל הודעות אישיות.</p>
+      <div class="row"><input id="myNum" class="grow" type="tel" inputmode="numeric" autocomplete="tel" placeholder="מספר טלפון, למשל 0501234567" value="${esc(pub.myNum)}">
       <button class="btn" id="myGo">הצגה</button></div>
       ${pub.myErr ? `<p class="small" style="color:var(--bad)">${esc(pub.myErr)}</p>` : ''}</div>`;
     $('#myGo').onclick = () => {
@@ -364,11 +377,11 @@ function renderMy() {
         <div class="big">${esc(m.interviewTime)}</div>
         <div>${m.interviewPlace ? '📍 ' + esc(m.interviewPlace) : ''}</div>` :
         '<p class="muted">עוד לא נקבעה שעה לראיון האישי שלך. נעדכן כאן.</p>'}
-      ${m.group ? `<p class="small muted">קבוצה: ${esc(m.group)}</p>` : ''}
+      ${m.group || m.groupColor ? `<p>הקבוצה שלך: ${groupChip(m.group, m.groupColor)}</p>` : ''}
       ${'Notification' in window && Notification.permission === 'default' ? '<button class="btn soft sm" id="notifBtn">🔔 קבלת התראה לפני הראיון</button>' : ''}
       ${m.messages.length ? `<h3>הודעות אישיות</h3>${m.messages.map(x => `<div class="msg"><div class="t">${fmtTime(x.createdAt)}</div>${esc(x.text)}</div>`).join('')}` : ''}
     </div>`;
-  $('#myOut').onclick = () => { pub.myNum = ''; pub.my = null; LS.del('mal_mynum'); renderMy(); };
+  $('#myOut').onclick = () => { pub.myNum = ''; pub.my = null; LS.del('mal_mynum'); renderMy(); if (pub.info) renderPublic(); };
   const nb = $('#notifBtn');
   if (nb) nb.onclick = () => Notification.requestPermission().then(renderMy);
 }
@@ -521,7 +534,7 @@ function drawList() {
     <div class="item" data-id="${c.id}">
       <div class="num">${esc(c.number)}</div>
       <div class="grow"><div style="font-weight:600">${esc(c.name)}</div>
-        <div class="small muted">${[c.group ? 'קבוצה ' + c.group : '', st.kind === 'interview' && c.interviewTime ? '🕑 ' + c.interviewTime + (c.interviewPlace ? ' · ' + c.interviewPlace : '') : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
+        <div class="small muted">${groupChip(c.group, c.groupColor)}${st.kind === 'interview' && c.interviewTime ? ' · 🕑 ' + esc(c.interviewTime + (c.interviewPlace ? ' · ' + c.interviewPlace : '')) : ''}</div></div>
       ${done.has(c.id) ? `<span class="done">✓</span>` : ''}
     </div>`).join('') : '<p class="muted center">אין מועמדים להצגה</p>';
   $('#cList').querySelectorAll('.item').forEach(it => it.onclick = () => evalForm(it.dataset.id, f.station));
@@ -542,7 +555,7 @@ function evalForm(candId, stationId, evId) {
       <span class="pill">${esc(st.name)}</span></div>
     <div class="card">
       <div class="row"><div class="num">${esc(c.number)}</div><div><div style="font-weight:700;font-size:1.15rem">${esc(c.name)}</div>
-        <div class="small muted">${esc(confName(c.conference))}${c.group ? ' · קבוצה ' + esc(c.group) : ''}</div></div></div>
+        <div class="small muted">${esc(confName(c.conference))}${c.group ? ' · ' + groupChip(c.group, c.groupColor) : ''}</div></div></div>
     </div>
     ${st.kind === 'interview' ? `<div class="card" id="timerCard"></div>` : ''}
     ${st.kind === 'interview' ? `<div class="card"><h2>שאלות הראיון</h2>${S.cfg.interviewQuestions.map((q, i) => `
@@ -785,7 +798,7 @@ function drawDiscuss() {
   $('#dBody').innerHTML = rows.map(({ c, s }) => {
     const ob = obsSt ? s.per[obsSt.id] : null;
     return `<tr class="click" data-id="${c.id}">
-      <td>${esc(c.number)}</td><td style="font-weight:600;white-space:nowrap">${esc(c.name)}</td><td>${esc(c.group)}</td>
+      <td>${esc(c.number)}</td><td style="font-weight:600;white-space:nowrap">${esc(c.name)}</td><td>${groupChip('', c.groupColor) || esc(c.group)}</td>
       ${scoredStations.map(st => { const p = s.per[st.id]; return `<td>${pctTxt(p.pct)}${p.n > 1 ? `<span class="small muted"> (${p.n})</span>` : ''}</td>`; }).join('')}
       <td>${ob && ob.n ? `${ob.pos ? '<span class="pill ok">+' + ob.pos + '</span> ' : ''}${ob.neg ? '<span class="pill bad">!' + ob.neg + '</span> ' : ''}<span class="small muted">${ob.n}</span>` : '—'}</td>
       <td><div style="font-weight:700">${pctTxt(s.total)}</div><div class="bar"><i style="width:${s.total == null ? 0 : Math.round(s.total * 100)}%"></i></div></td>
@@ -801,7 +814,8 @@ function candDetail(cid) {
   const html = `
     <div class="row"><div class="num">${esc(c.number)}</div><div class="grow">
       <div style="font-weight:700;font-size:1.2rem">${esc(c.name)}</div>
-      <div class="small muted">${esc(confName(c.conference))}${c.group ? ' · קבוצה ' + esc(c.group) : ''}${c.city ? ' · ' + esc(c.city) : ''}${c.school ? ' · ' + esc(c.school) : ''}</div></div>
+      <div class="small muted">${esc(confName(c.conference))}${c.group ? ' · ' + groupChip(c.group, c.groupColor) : ''}${c.city ? ' · ' + esc(c.city) : ''}${c.school ? ' · ' + esc(c.school) : ''}${c.phone ? ' · ' + esc(c.phone) : ''}</div>
+      ${c.note ? `<div class="small"><b>מהקובץ:</b> ${esc(c.note)}</div>` : ''}</div>
       <div class="center"><div class="big">${pctTxt(s.total)}</div><div class="small muted">${s.n} חוות דעת</div></div></div>
     <div class="card" style="margin-top:12px"><h2>החלטה</h2>
       <div class="row">${Object.entries(STATUS).map(([k, v]) => `<button class="btn sm ${c.status === k ? '' : 'ghost'}" data-st="${k}">${v.label}</button>`).join('')}
@@ -849,12 +863,13 @@ function evCard(e, st) {
 function candsView() {
   const conf = S.candConf || '1';
   $('#view').innerHTML = `
-    <div class="card"><h2>הוספת מועמדים מרשימה</h2>
-      <p class="small muted">שורה לכל מועמד/ת. אפשר להדביק ישר מגוגל שיטס. סדר העמודות: שם, תעודת זהות, טלפון, קבוצה, אימייל, יישוב, בית ספר. השם ותעודת הזהות הכרחיים (עם ת.ז המלש״ש רואה את הראיון שלו). מועמד/ת עם ת.ז שכבר קיימת לא ייכנס/תיכנס פעמיים.</p>
+    <div class="card" id="driveCard"></div>
+    <details class="card"><summary>הוספה ידנית מרשימה מודבקת</summary>
+      <p class="small muted">שורה לכל מועמד/ת. אפשר להדביק ישר מגוגל שיטס. סדר העמודות: שם, תעודת זהות, טלפון, קבוצה, אימייל, יישוב, בית ספר. חובה שם וטלפון, כי עם הטלפון המלש״ש נכנס לעמוד שלו. מועמד/ת עם ת.ז שכבר קיימת לא ייכנס/תיכנס פעמיים.</p>
       <select id="impConf" style="margin-bottom:8px">${confOptions(conf, false)}</select>
       <textarea id="impText" placeholder="ישראל ישראלי, 123456789, 0501234567, א"></textarea>
       <button class="btn" id="impGo" style="margin-top:8px">הוספה</button>
-    </div>
+    </details>
     <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">כל המועמדים (${S.cands.length})</h2>
       <button class="btn sm soft" id="addOne">+ מועמד/ת</button></div>
       <select id="lConf" style="margin-top:10px">${confOptions(S.listConf || '')}</select>
@@ -868,19 +883,96 @@ function candsView() {
     catch (e) { toast(e.message); $('#impGo').disabled = false; }
   };
   $('#addOne').onclick = () => editCand(null);
+  driveImport();
   $('#lConf').onchange = e => { S.listConf = e.target.value; drawAll(); };
   drawAll();
 }
+const MAP_FIELDS = [['number', 'מספר מועמד'], ['first', 'שם פרטי'], ['last', 'שם משפחה'], ['name', 'שם מלא (אם אין פרטי/משפחה)'],
+  ['phone', 'טלפון נייד (שם משתמש)'], ['phone2', 'טלפון נוסף'], ['email', 'אימייל'], ['tz', 'תעודת זהות'], ['gender', 'מין'],
+  ['conference', 'כנס (1 או 2)'], ['color', 'צבע הקבוצה (צבע התא)'], ['group', 'קבוצה (טקסט)'], ['note', 'הערה (תוצג בכרטיס)']];
+let IMP = null;
+async function driveImport() {
+  const box = $('#driveCard'); if (!box) return;
+  let src = null;
+  try { src = await api('sourceInfo'); } catch (e) {}
+  const url = (IMP && IMP.url) || (src && src.url) || 'https://docs.google.com/spreadsheets/d/1qnzPb6iOAQlh811k3DlpomNi5fXBV8wazOl-brT0phg/edit';
+  box.innerHTML = `<h2>ייבוא מקובץ בדרייב</h2>
+    <p class="small muted">מדביקים קישור לגיליון גוגל עם פרטי המלש״שים. המערכת קוראת גם את צבע התא, ומוסיפה 0 לטלפונים אוטומטית. בייבוא חוזר מועמדים קיימים מתעדכנים (לפי הטלפון), וחוות הדעת, הראיונות וההחלטות נשמרים.</p>
+    ${src && src.lastSync ? `<p class="small">עדכון אחרון מהקובץ: <b>${fmtTime(src.lastSync)}</b>${src.lastResult ? ` · ${src.lastResult.added} חדשים, ${src.lastResult.updated} עודכנו` : ''}${src.auto ? ' · <span class="pill ok">סנכרון אוטומטי פעיל</span>' : ''}</p>` : ''}
+    <input id="srcUrl" type="text" dir="ltr" value="${esc(url)}">
+    <div class="row" style="margin-top:10px"><button class="btn" id="srcLoad">טעינת הקובץ</button>
+      ${src && src.url ? '<button class="btn soft" id="srcSync">עדכון עכשיו מהקובץ</button>' : ''}</div>
+    <div id="srcPrev"></div>`;
+  $('#srcLoad').onclick = () => loadPreview($('#srcUrl').value.trim());
+  const sy = $('#srcSync');
+  if (sy) sy.onclick = async () => {
+    sy.disabled = true;
+    try { const r = await api('importFromSheet', src); toast(`${r.added} חדשים · ${r.updated} עודכנו`); await reload(); candsView(); }
+    catch (e) { toast(e.message); sy.disabled = false; }
+  };
+  if (IMP && IMP.prev) drawPreview();
+}
+async function loadPreview(url, sheet) {
+  $('#srcPrev').innerHTML = spinner();
+  try {
+    const prev = await api('previewSheet', { url, sheet });
+    let src = null; try { src = await api('sourceInfo'); } catch (e) {}
+    const same = src && src.url === url && (!sheet || src.sheet === sheet);
+    IMP = { url, prev, map: same ? Object.assign({}, prev.guess, src.map) : Object.assign({}, prev.guess),
+      colorNames: same ? Object.assign({}, src.colorNames) : {}, auto: same ? !!src.auto : true };
+    drawPreview();
+  } catch (e) { $('#srcPrev').innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; }
+}
+function colorNameGuess(hex) {
+  const r = parseInt(hex.substr(1, 2), 16) / 255, g = parseInt(hex.substr(3, 2), 16) / 255, b = parseInt(hex.substr(5, 2), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (sat < 0.15) return l > 0.85 ? 'לבן' : (l < 0.2 ? 'שחור' : 'אפור');
+  let h = mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+  if (h < 0) h += 360;
+  if (h >= 15 && h < 45 && l < 0.45) return 'חום';
+  if (h < 12 || h >= 345) return 'אדום'; if (h < 45) return 'כתום'; if (h < 70) return 'צהוב'; if (h < 165) return 'ירוק';
+  if (h < 200) return 'תכלת'; if (h < 255) return 'כחול'; if (h < 290) return 'סגול'; return 'ורוד';
+}
+function drawPreview() {
+  const { prev, map } = IMP;
+  const opts = sel => `<option value="">—</option>` + prev.headers.map((h, j) => `<option value="${j}" ${String(sel) === String(j) ? 'selected' : ''}>${esc(h || ('עמודה ' + (j + 1)))}</option>`).join('');
+  const colorJ = map.color === '' || map.color == null ? -1 : Number(map.color);
+  const colors = colorJ >= 0 ? Object.entries(prev.colors[colorJ] || {}) : [];
+  $('#srcPrev').innerHTML = `
+    ${prev.sheets.length > 1 ? `<label class="f">גיליון בתוך הקובץ</label><select id="srcSheet">${prev.sheets.map(n => `<option ${n === prev.sheet ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}
+    <p class="small" style="margin-top:12px">נמצאו <b>${prev.total}</b> שורות. בדקי שכל שדה מחובר לעמודה הנכונה:</p>
+    ${MAP_FIELDS.map(([k, l]) => `<div class="map-row"><span class="small">${l}</span><select data-map="${k}">${opts(map[k])}</select></div>`).join('')}
+    ${colorJ >= 0 ? `<h3>הקבוצות לפי צבע</h3>${colors.length ? colors.map(([hex, n]) => `<div class="map-row"><span>${groupChip('', hex)} <span class="small muted">${n} מועמדים</span></span>
+        <input type="text" data-cn="${hex}" value="${esc(IMP.colorNames[hex] || colorNameGuess(hex))}"></div>`).join('') :
+        '<p class="small muted">בעמודה הזו עוד אין תאים צבועים. אחרי שתצבעי, ייבוא חוזר (או הסנכרון האוטומטי) ישייך לקבוצות.</p>'}` : ''}
+    <div class="scroll-x" style="margin-top:10px"><table class="prev-table"><tr>${prev.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr>
+      ${prev.sample.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>
+    <label class="row" style="margin-top:12px"><input type="checkbox" id="srcAuto" ${IMP.auto ? 'checked' : ''}> סנכרון אוטומטי מהקובץ כל 10 דקות</label>
+    <button class="btn accent" id="srcGo" style="margin-top:10px;width:100%">ייבוא ${prev.total} מועמדים</button>`;
+  document.querySelectorAll('[data-map]').forEach(el => el.onchange = () => { IMP.map[el.dataset.map] = el.value; if (el.dataset.map === 'color') { syncNames(); drawPreview(); } });
+  const ss = $('#srcSheet'); if (ss) ss.onchange = () => loadPreview(IMP.url, ss.value);
+  const syncNames = () => document.querySelectorAll('[data-cn]').forEach(el => { IMP.colorNames[el.dataset.cn] = el.value.trim(); });
+  $('#srcAuto').onchange = e => { IMP.auto = e.target.checked; };
+  $('#srcGo').onclick = async () => {
+    syncNames();
+    const req = { url: IMP.url, sheet: prev.sheet, map: IMP.map, colorNames: IMP.colorNames, auto: IMP.auto };
+    $('#srcGo').disabled = true;
+    try { const r = await api('importFromSheet', req); toast(`${r.added} חדשים · ${r.updated} עודכנו`); IMP = null; await reload(); candsView(); }
+    catch (e) { toast(e.message); $('#srcGo').disabled = false; }
+  };
+}
+
 function drawAll() {
   const list = S.cands.filter(c => !S.listConf || c.conference === S.listConf).sort((a, b) => a.number - b.number);
   $('#allList').innerHTML = list.map(c => `<div class="item" data-id="${c.id}"><div class="num">${esc(c.number)}</div>
-    <div class="grow"><div style="font-weight:600">${esc(c.name)}</div><div class="small muted">${esc(confName(c.conference))}${c.group ? ' · ' + esc(c.group) : ''}${c.tz ? ' · ת.ז ' + esc(c.tz) : ' · <span style="color:var(--bad)">חסרה ת.ז</span>'}</div></div></div>`).join('') ||
+    <div class="grow"><div style="font-weight:600">${esc(c.name)}</div><div class="small muted">${esc(confName(c.conference))}${c.group ? ' · ' + groupChip(c.group, c.groupColor) : ''}${c.phone ? ' · ' + esc(c.phone) : ' · <span style="color:var(--bad)">חסר טלפון</span>'}</div></div></div>`).join('') ||
     '<p class="muted center">עוד אין מועמדים</p>';
   document.querySelectorAll('#allList .item').forEach(it => it.onclick = () => editCand(it.dataset.id));
 }
 function editCand(id) {
   const c = id ? S.cands.find(x => x.id === id) : { conference: S.candConf || '1' };
-  const F = [['name', 'שם מלא'], ['tz', 'תעודת זהות'], ['phone', 'טלפון'], ['email', 'אימייל'], ['group', 'קבוצה'], ['city', 'יישוב'], ['school', 'בית ספר']];
+  const F = [['name', 'שם מלא'], ['phone', 'טלפון (שם המשתמש של המלש״ש)'], ['phone2', 'טלפון נוסף'], ['tz', 'תעודת זהות'], ['email', 'אימייל'], ['group', 'קבוצה'], ['city', 'יישוב'], ['school', 'בית ספר']];
   modal(`<h2>${id ? 'עריכת מועמד/ת #' + esc(c.number) : 'מועמד/ת חדש/ה'}</h2>
     <label class="f">כנס</label><select id="e_conference">${confOptions(c.conference, false)}</select>
     ${F.map(([k, l]) => `<label class="f">${l}</label><input id="e_${k}" type="text" value="${esc(c[k] || '')}">`).join('')}
@@ -984,7 +1076,7 @@ function ivRow(c, compact) {
       ${wa}<button class="btn sm ghost" data-pm="${c.id}">הודעה</button></div>`;
   return `<div data-cid="${c.id}" style="padding:10px 0;border-bottom:1px solid var(--line)">
     <div class="row"><span class="num" style="min-width:32px;height:32px">${esc(c.number)}</span><b class="grow">${esc(c.name)}</b>
-      ${c.group ? `<span class="pill">${esc(c.group)}</span>` : ''}</div>
+      ${groupChip(c.group, c.groupColor)}</div>
     <div class="row" style="margin-top:6px">
       <input type="time" data-k="interviewTime" value="${esc(c.interviewTime)}" style="width:118px">
       <input type="text" class="grow" data-k="interviewPlace" placeholder="מקום" value="${esc(c.interviewPlace)}">
@@ -1074,21 +1166,20 @@ function msgsView() {
    מנהלת: לו"ז
    ================================================================= */
 const DEFAULT_SCHED = [
-  ['חמישי', '12:00', 'רישום', ''], ['חמישי', '12:30', 'התכנסות ושיחת פתיחה', 'ויצמן'],
-  ['חמישי', '13:15', 'יחידה ראשונה', ''], ['חמישי', '14:15', 'הפסקה', ''],
-  ['חמישי', '14:45', 'יחידה שנייה', ''], ['חמישי', '15:45', 'הפסקה', ''],
-  ['חמישי', '16:15', 'יחידה שלישית', ''], ['חמישי', '17:15', 'הפסקה', ''],
-  ['חמישי', '17:45', 'ראיונות אישיים (השעה האישית שלך מופיעה למעלה)', ''],
-  ['חמישי', '18:45', 'ארוחת ערב', 'חדר האוכל'], ['חמישי', '20:00', 'ערב חברתי: פעילות', ''],
-  ['חמישי', '21:30', 'ערב חברתי: מעגלי שיח', ''], ['שישי', '07:15', 'השכמה וסידור אזור הלינה', ''],
-  ['שישי', '07:45', 'ארוחת בוקר', 'חדר האוכל'], ['שישי', '08:30', 'תחנות: סיור בכפר, פעילות חוץ, סימולציות', ''],
-  ['שישי', '11:30', 'שיחת סיכום ויציאה הביתה', '']
+  ['חמישי', '12:30', 'שיחת פתיחה', ''], ['חמישי', '13:00', 'חלוקה ל־4 קבוצות', ''],
+  ['חמישי', '13:15', 'יחידה ראשונה (עד 14:15)', ''], ['חמישי', '14:15', 'הפסקה', ''],
+  ['חמישי', '14:30', 'יחידה שנייה (עד 15:30)', ''], ['חמישי', '15:30', 'הפסקה', ''],
+  ['חמישי', '16:00', 'יחידה שלישית (עד 17:00)', ''], ['חמישי', '17:00', 'הפסקה', ''],
+  ['חמישי', '17:30', 'יחידה רביעית (עד 18:30)', ''], ['חמישי', '18:30', 'ארוחת ערב', ''],
+  ['חמישי', '20:00', 'ערב חברתי: פעילות משחררת', ''], ['חמישי', '21:00', 'ערב חברתי: פעילות רגועה ושאלות', ''],
+  ['חמישי', '22:30', 'כיבוי אורות', ''], ['שישי', '07:00', 'השכמה, סידור וארוחת בוקר', ''],
+  ['שישי', '08:30', 'ב־3 קבוצות, עד 11:30: סיור, סימולציות, ODT', '']
 ];
 function schedView() {
   let items = S.admin.schedule.map(x => Object.assign({}, x));
   const draw = () => {
     $('#view').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">לו״ז הכנס</h2>
-        <button class="btn sm soft" id="sDef">טעינת לו״ז תשפ״ו</button></div>
+        <button class="btn sm soft" id="sDef">טעינת הלו״ז המעודכן</button></div>
       <p class="small muted">כנס ריק = מופיע בשני הכנסים.</p>
       <div id="sRows">${items.map((it, i) => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)">
         <select data-i="${i}" data-k="conference" style="width:110px"><option value="">שניהם</option>${confOptions(it.conference, false)}</select>
