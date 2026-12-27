@@ -1001,11 +1001,18 @@ function editCand(id) {
 function interviewsView() {
   const conf = S.ivConf || Object.keys(S.cfg.conferences)[0];
   S.ivConf = conf;
-  const rooms = S.rooms = S.rooms || LS.get('mal_rooms', [{ place: '', interviewer: '' }]);
+  const rooms = S.rooms = S.rooms || LS.get('mal_rooms', Array.from({ length: 6 }, () => ({ place: '', interviewer: '' })));
+  const slots = S.slots = S.slots || LS.get('mal_as_slots', [{ start: '13:15', end: '14:15' }, { start: '14:30', end: '15:30' }, { start: '16:00', end: '17:00' }, { start: '17:30', end: '18:30' }]);
+  const gmap = {};
+  S.cands.filter(c => c.conference === conf).forEach(c => { if (c.group) { gmap[c.group] = gmap[c.group] || { name: c.group, color: c.groupColor, n: 0 }; gmap[c.group].n++; } });
+  const groups = Object.values(gmap).sort((a, b) => a.name.localeCompare(b.name, 'he'));
+  const noGroupN = S.cands.filter(c => c.conference === conf && !c.group).length;
+  const gs = S.gs = (S.gsConf === conf && S.gs) || LS.get('mal_as_gs_' + conf, null) || Object.fromEntries(groups.map((g, i) => [g.name, i < slots.length ? i : '']));
+  S.gsConf = conf;
   const staffNames = staffNamesAll();
   const date = (S.cfg.conferences[conf] || {}).date;
   const list = S.cands.filter(c => c.conference === conf)
-    .sort((a, b) => String(a.interviewTime || '99').localeCompare(String(b.interviewTime || '99')) || a.number - b.number);
+    .sort((a, b) => String(a.interviewTime || '99').localeCompare(String(b.interviewTime || '99')) || String(a.interviewPlace).localeCompare(String(b.interviewPlace), 'he') || a.number - b.number);
   const upcoming = date === todayStr() ? list.filter(c => { const m = minutesUntil(date, c.interviewTime); return m != null && m >= -5 && m <= 30; }) : [];
 
   $('#view').innerHTML = `
@@ -1013,17 +1020,27 @@ function interviewsView() {
       ${!date ? '<p class="small" style="color:var(--bad)">לא הוגדר תאריך לכנס הזה (בהגדרות). בלי תאריך אין תזכורות אוטומטיות.</p>' : ''}</div>
     ${upcoming.length ? `<div class="card" style="border-color:var(--accent)"><h2>⏰ בחצי השעה הקרובה</h2>${upcoming.map(c => ivRow(c, true)).join('')}</div>` : ''}
     <div class="card"><h2>שיבוץ אוטומטי</h2>
-      <p class="small muted">המערכת תשבץ את כל מועמדי הכנס לפי קבוצה, במקביל בכל החדרים.</p>
-      <div class="grid2"><div><label class="f">שעת התחלה</label><input id="asStart" type="time" value="${esc(LS.get('mal_as_start', '20:00'))}"></div>
-        <div><label class="f">דקות לראיון</label><input id="asDur" type="number" value="${esc(LS.get('mal_as_dur', S.cfg.interviewMinutes || 15))}"></div></div>
-      <label class="f">חדרים ומראיינים</label>
-      <div id="roomsBox">${rooms.map((r, i) => `<div class="row" style="margin:6px 0">
-        <input class="grow" type="text" placeholder="מקום (למשל: חדר מורים)" data-r="${i}" data-k="place" value="${esc(r.place)}">
-        <select class="grow" data-r="${i}" data-k="interviewer"><option value="">מראיין/ת…</option>${staffNames.map(n => `<option ${n === r.interviewer ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <p class="small muted">כל קבוצה מתראיינת בזמן של יחידת הראיון שלה. בכל עמדה ראיון אחרי ראיון, עם הפסקה קצרה ביניהם.</p>
+      <div class="grid2"><div><label class="f">דקות לראיון</label><input id="asDur" type="number" value="${esc(LS.get('mal_as_dur', S.cfg.interviewMinutes || 15))}"></div>
+        <div><label class="f">הפסקה בין ראיונות (דקות)</label><input id="asGap" type="number" value="${esc(LS.get('mal_as_gap', 5))}"></div></div>
+      <h3>זמני היחידות</h3>
+      <div id="slotsBox">${slots.map((x, i) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin:4px 0"><b>יחידה ${i + 1}</b>
+        <input type="time" data-s="${i}" data-k="start" value="${esc(x.start)}"><span>עד</span>
+        <input type="time" data-s="${i}" data-k="end" value="${esc(x.end)}"></div>`).join('')}</div>
+      <h3>איזו קבוצה מתראיינת מתי</h3>
+      ${groups.length ? groups.map(g => `<div class="map-row"><span>${groupChip(g.name, g.color)} <span class="small muted">${g.n} מועמדים</span></span>
+        <select data-g="${esc(g.name)}"><option value="">לא לשבץ</option>${slots.map((x, i) => `<option value="${i}" ${String(gs[g.name]) === String(i) ? 'selected' : ''}>יחידה ${i + 1} (${esc(x.start)}–${esc(x.end)})</option>`).join('')}</select></div>`).join('')
+        : '<p class="small" style="color:var(--bad)">אין עדיין קבוצות בכנס הזה. אחרי שתצבעי את הקבוצות בקובץ, הן יופיעו כאן. עד אז אפשר לשבץ את כולם למקומות הפנויים.</p>'}
+      ${noGroupN ? `<p class="small muted">${noGroupN} מועמדים בלי קבוצה ישובצו למקומות שנשארו פנויים.</p>` : ''}
+      <h3>עמדות ראיון (${rooms.length})</h3>
+      <div id="roomsBox">${rooms.map((r, i) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0">
+        <input type="text" placeholder="מקום" data-r="${i}" data-k="place" value="${esc(r.place)}">
+        <select data-r="${i}" data-k="interviewer"><option value="">מראיין/ת…</option>${staffNames.map(n => `<option ${n === r.interviewer ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
         <button class="btn sm danger" data-del="${i}">×</button></div>`).join('')}</div>
-      <button class="btn sm soft" id="addRoom">+ חדר</button>
-      <label class="row small" style="margin-top:10px"><input type="checkbox" id="asEmpty"> רק מי שעוד אין לו שעה</label>
-      <button class="btn" id="asGo" style="margin-top:10px">שיבוץ</button></div>
+      <button class="btn sm soft" id="addRoom">+ עמדה</button>
+      <div id="capBox" class="small" style="margin-top:12px"></div>
+      <label class="row small" style="margin-top:10px"><input type="checkbox" id="asEmpty"> רק מי שעוד אין לו שעה (לא לגעת בשיבוצים קיימים)</label>
+      <button class="btn" id="asGo" style="margin-top:10px;width:100%">שיבוץ</button></div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">לוח ראיונות</h2>
         <button class="btn sm accent" id="pubAll">פרסום זימונים לכולם</button></div>
       <p class="small muted">"פרסום זימונים" שולח לכל מועמד/ת הודעה אישית עם השעה והמקום. הם יראו אותה בעמוד הכנס ובמייל, אם הוזן.</p>
@@ -1033,17 +1050,42 @@ function interviewsView() {
   $('#ivConf').onchange = e => { S.ivConf = e.target.value; interviewsView(); };
   const syncRooms = () => { document.querySelectorAll('#roomsBox [data-r]').forEach(el => { rooms[el.dataset.r][el.dataset.k] = el.value; }); LS.set('mal_rooms', rooms); };
   document.querySelectorAll('#roomsBox [data-r]').forEach(el => el.onchange = syncRooms);
-  document.querySelectorAll('#roomsBox [data-del]').forEach(b => b.onclick = () => { syncRooms(); rooms.splice(Number(b.dataset.del), 1); if (!rooms.length) rooms.push({ place: '', interviewer: '' }); interviewsView(); });
-  $('#addRoom').onclick = () => { syncRooms(); rooms.push({ place: '', interviewer: '' }); interviewsView(); };
-  $('#asGo').onclick = async () => {
+  document.querySelectorAll('#roomsBox [data-del]').forEach(b => b.onclick = () => { syncAll(); rooms.splice(Number(b.dataset.del), 1); if (!rooms.length) rooms.push({ place: '', interviewer: '' }); interviewsView(); });
+  $('#addRoom').onclick = () => { syncAll(); rooms.push({ place: '', interviewer: '' }); interviewsView(); };
+  const syncAll = () => {
     syncRooms();
-    const start = $('#asStart').value, dur = $('#asDur').value;
-    LS.set('mal_as_start', start); LS.set('mal_as_dur', dur);
-    if (!confirm('לשבץ את מועמדי ' + confName(conf) + '? שעות קיימות יוחלפו' + ($('#asEmpty').checked ? ' (רק למי שאין)' : '') + '.')) return;
+    document.querySelectorAll('#slotsBox [data-s]').forEach(el => { slots[el.dataset.s][el.dataset.k] = el.value; });
+    document.querySelectorAll('[data-g]').forEach(el => { gs[el.dataset.g] = el.value; });
+    LS.set('mal_as_slots', slots); LS.set('mal_as_gs_' + conf, gs);
+    LS.set('mal_as_dur', $('#asDur').value); LS.set('mal_as_gap', $('#asGap').value);
+  };
+  const drawCap = () => {
+    syncAll();
+    const dur = Number($('#asDur').value) || 15, gap = Number($('#asGap').value) || 0;
+    const nRooms = rooms.filter(r => r.place || r.interviewer).length;
+    const lines = slots.map((x, i) => {
+      const len = toMinJs(x.end) - toMinJs(x.start);
+      const rounds = len >= dur ? Math.floor((len - dur) / (dur + gap)) + 1 : 0;
+      const cap = rounds * nRooms;
+      const need = groups.filter(g => String(gs[g.name]) === String(i)).reduce((a, g) => a + g.n, 0);
+      return `יחידה ${i + 1}: ${rounds} סבבים × ${nRooms} עמדות = <b>${cap} מקומות</b> · משובצים ${need}` +
+        (need > cap ? ` <span class="pill bad">חסרים ${need - cap} מקומות</span>` : '');
+    });
+    $('#capBox').innerHTML = nRooms ? lines.join('<br>') : '<span style="color:var(--bad)">צריך למלא לפחות עמדה אחת (מקום או מראיין/ת)</span>';
+  };
+  document.querySelectorAll('#slotsBox [data-s], [data-g], #asDur, #asGap, #roomsBox [data-r]').forEach(el => el.addEventListener('change', drawCap));
+  drawCap();
+  $('#asGo').onclick = async () => {
+    syncAll();
+    if (!confirm('לשבץ את מועמדי ' + confName(conf) + '?' + ($('#asEmpty').checked ? ' (רק מי שאין לו שעה)' : ' שעות קיימות יוחלפו.'))) return;
+    $('#asGo').disabled = true;
     try {
-      const n = await api('autoSchedule', { conference: conf, start, duration: dur, rooms, onlyEmpty: $('#asEmpty').checked });
-      toast('שובצו ' + n); await reload(); interviewsView();
-    } catch (e) { toast(e.message); }
+      const r = await api('autoSchedule', { conference: conf, duration: $('#asDur').value, gap: $('#asGap').value, slots, groupSlot: gs, rooms, onlyEmpty: $('#asEmpty').checked });
+      await reload(); interviewsView();
+      modal(`<h2>השיבוץ הסתיים</h2><p>שובצו <b>${r.scheduled}</b> מועמדים.</p>
+        ${r.overflow.length ? `<p style="color:var(--bad)">לא היה מקום בזמן היחידה ל־${r.overflow.length} מועמדים, ולכן הם שובצו מיד אחרי סוף היחידה. אפשר להוסיף עמדה או לתקן ידנית:</p><ul>${r.overflow.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>כולם נכנסו בזמן היחידות ✓</p>'}
+        ${r.leftover ? `<p style="color:var(--bad)">${r.leftover} מועמדים בלי קבוצה לא שובצו, כי לא נשאר מקום.</p>` : ''}`);
+    } catch (e) { toast(e.message); $('#asGo').disabled = false; }
   };
   $('#ivSave').onclick = async () => {
     const changes = [];
@@ -1059,6 +1101,7 @@ function interviewsView() {
   $('#pubAll').onclick = () => publishInvites(list.filter(c => c.interviewTime));
   bindIvButtons();
 }
+function toMinJs(t) { const p = String(t || '0:0').split(':'); return Number(p[0]) * 60 + Number(p[1] || 0); }
 function staffNamesAll() {
   const n = (S.admin.staff || []).map(s => s.name).filter(Boolean);
   if (session && session.name && !n.includes(session.name)) n.unshift(session.name);
