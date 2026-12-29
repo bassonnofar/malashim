@@ -144,6 +144,7 @@
   .tone.on.neg{background:var(--note-p);border:2px solid var(--bad)}
   details summary{font-weight:700}
   .hidden{display:none!important}
+  .ava{border-radius:50%;object-fit:cover;border:2px solid var(--ink);background:var(--card);flex-shrink:0;transform:rotate(-3deg);display:block}
   .gchip{display:inline-flex;align-items:center;gap:5px;font-weight:600;white-space:nowrap}
   .gchip i{width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(31,47,92,.45);display:inline-block;flex-shrink:0}
   .map-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;align-items:center;padding:4px 0}
@@ -214,6 +215,47 @@ function waLink(phone, text) {
 const TITLE = 'כנס מלש"שים עיינות תשפ"ז';
 function cfgTitle(t) { return !t || t === 'כנס מלש"שים — עיינות' ? TITLE : t; }
 function fmtDate(d) { const p = String(d).split('-'); return p.length === 3 ? Number(p[2]) + '.' + Number(p[1]) : d; }
+/* תמונות מלש"שים */
+let PHOTOS = {};
+function ava(c, size = 40) {
+  const st = `width:${size}px;height:${size}px;min-width:${size}px;font-size:${Math.max(12, Math.round(size / 2.8))}px`;
+  const p = PHOTOS[c.id];
+  return p ? `<img class="ava" data-ava="${esc(c.id)}" data-n="${esc(c.number)}" alt="" style="${st}" src="${esc(p)}">`
+    : `<div class="num" data-ava="${esc(c.id)}" data-n="${esc(c.number)}" style="${st}">${esc(c.number)}</div>`;
+}
+function fillAvatars(root = document) {
+  root.querySelectorAll('div.num[data-ava]').forEach(el => {
+    const p = PHOTOS[el.dataset.ava];
+    if (!p) return;
+    const img = document.createElement('img');
+    img.className = 'ava'; img.alt = ''; img.src = p; img.setAttribute('style', el.getAttribute('style') || '');
+    img.dataset.ava = el.dataset.ava; img.dataset.n = el.dataset.n;
+    el.replaceWith(img);
+  });
+}
+new MutationObserver(() => { if (Object.keys(PHOTOS).length) fillAvatars(); }).observe(document.getElementById('app'), { childList: true, subtree: true });
+async function loadPhotos() {
+  try { PHOTOS = await api('photos') || {}; fillAvatars(); } catch (e) {}
+}
+function resizeImage(file, size = 200, q = 0.72) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(img.naturalWidth, img.naturalHeight);
+      const sx = (img.naturalWidth - s) / 2, sy = (img.naturalHeight - s) * 0.35;
+      const cv = document.createElement('canvas'); cv.width = cv.height = size;
+      cv.getContext('2d').drawImage(img, sx, sy, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      let d = cv.toDataURL('image/jpeg', q);
+      if (d.length > 44000) d = cv.toDataURL('image/jpeg', 0.5);
+      resolve(d);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('לא הצלחנו לקרוא את התמונה')); };
+    img.src = url;
+  });
+}
+
 function groupChip(name, color) {
   if (!name && !color) return '';
   const bg = color || '#e7ebf6';
@@ -378,9 +420,24 @@ function renderMy() {
         <div>${m.interviewPlace ? '📍 ' + esc(m.interviewPlace) : ''}</div>` :
         '<p class="muted">עוד לא נקבעה שעה לראיון האישי שלך. נעדכן כאן.</p>'}
       ${m.group || m.groupColor ? `<p>הקבוצה שלך: ${groupChip(m.group, m.groupColor)}</p>` : ''}
+      <div class="row" style="margin:14px 0 6px;gap:14px;flex-wrap:nowrap">
+        ${m.photo ? `<img class="ava" src="${esc(m.photo)}" alt="התמונה שלך" style="width:78px;height:78px">` : '<div class="num" style="width:78px;height:78px;min-width:78px;font-size:28px">📷</div>'}
+        <div style="flex:1;min-width:0"><div class="small">${m.photo ? 'זו התמונה שהצוות יראה ליד השם שלך.' : 'העלו תמונה של הפנים שלכם, כדי שלצוות יהיה קל יותר להכיר אתכם בכנס.'}</div>
+          <label class="btn sm soft" style="margin-top:6px">${m.photo ? 'החלפת תמונה' : '📷 העלאת תמונה'}<input type="file" accept="image/*" id="photoIn" class="hidden"></label>
+          <div class="small" id="photoMsg"></div></div>
+      </div>
       ${'Notification' in window && Notification.permission === 'default' ? '<button class="btn soft sm" id="notifBtn">🔔 קבלת התראה לפני הראיון</button>' : ''}
       ${m.messages.length ? `<h3>הודעות אישיות</h3>${m.messages.map(x => `<div class="msg"><div class="t">${fmtTime(x.createdAt)}</div>${esc(x.text)}</div>`).join('')}` : ''}
     </div>`;
+  $('#photoIn').onchange = async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    $('#photoMsg').textContent = 'מעלה…';
+    try {
+      const data = await resizeImage(f);
+      const r = await api('uploadPhoto', { number: pub.myNum, data });
+      pub.my.photo = r.photo; renderMy(); toast('התמונה נשמרה ✓');
+    } catch (err) { $('#photoMsg').textContent = err.message; }
+  };
   $('#myOut').onclick = () => { pub.myNum = ''; pub.my = null; LS.del('mal_mynum'); renderMy(); if (pub.info) renderPublic(); };
   const nb = $('#notifBtn');
   if (nb) nb.onclick = () => Notification.requestPermission().then(renderMy);
@@ -450,7 +507,7 @@ async function staffApp() {
       <div class="brand"><img class="logo" src="logo.png" alt="עיינות" onerror="this.remove()"><div><h1>${isAdmin ? 'ניהול הכנס' : 'פאנל בודקים'}</h1><div class="sub">${esc(TITLE)} · ${esc(session.name)}</div></div></div>
       <button class="btn sm soft" id="out">יציאה</button></div></header>
     <div class="wrap">
-      ${isAdmin ? `<div class="tabs" id="adminTabs">${[['eval','הערכה'],['discuss','דיון'],['cands','מועמדים'],['interviews','ראיונות'],['msgs','הודעות'],['sched','לו״ז'],['settings','הגדרות']]
+      ${isAdmin ? `<div class="tabs" id="adminTabs">${[['eval','הערכה'],['checkin','נוכחות'],['discuss','דיון'],['cands','מועמדים'],['interviews','ראיונות'],['msgs','הודעות'],['sched','לו״ז'],['settings','הגדרות']]
         .map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div>` : ''}
       <div id="view">${spinner()}</div>
     </div>`;
@@ -475,6 +532,7 @@ async function reload() {
       const d = await api('bootstrap');
       S.cfg = d.config; S.cands = d.candidates; S.mine = d.myEvaluations;
     }
+    loadPhotos();
   } catch (e) {
     if (/קוד/.test(e.message)) { toast(e.message); logout(); throw e; }
     $('#view').innerHTML = `<div class="card">שגיאה בטעינה: ${esc(e.message)}</div>`;
@@ -483,7 +541,7 @@ async function reload() {
 }
 
 function renderTab() {
-  const v = { eval: evalList, discuss: discussView, cands: candsView, interviews: interviewsView,
+  const v = { eval: evalList, checkin: checkinView, discuss: discussView, cands: candsView, interviews: interviewsView,
     msgs: msgsView, sched: schedView, settings: settingsView }[S.tab] || evalList;
   v();
 }
@@ -520,7 +578,7 @@ function saveF() { LS.set('mal_filters', S.f); }
 function drawList() {
   const f = S.f, q = f.q.trim();
   const st = stationById(f.station);
-  let list = S.cands.filter(c => (!f.conf || c.conference === f.conf) && (!f.group || c.group === f.group) &&
+  let list = S.cands.filter(c => c.arrived !== 'no' && (!f.conf || c.conference === f.conf) && (!f.group || c.group === f.group) &&
     (!q || c.name.includes(q) || String(c.number) === q));
   if (st.kind === 'interview' && session.role !== 'admin') {
     const mineFirst = list.filter(c => c.interviewer === session.name);
@@ -532,8 +590,8 @@ function drawList() {
   const done = new Set(S.mine.filter(e => e.station === f.station).map(e => e.candidateId));
   $('#cList').innerHTML = list.length ? list.map(c => `
     <div class="item" data-id="${c.id}">
-      <div class="num">${esc(c.number)}</div>
-      <div class="grow"><div style="font-weight:600">${esc(c.name)}</div>
+      ${ava(c)}
+      <div class="grow"><div style="font-weight:600">${esc(c.name)} <span class="small muted" style="font-weight:400">#${esc(c.number)}</span></div>
         <div class="small muted">${groupChip(c.group, c.groupColor)}${st.kind === 'interview' && c.interviewTime ? ' · 🕑 ' + esc(c.interviewTime + (c.interviewPlace ? ' · ' + c.interviewPlace : '')) : ''}</div></div>
       ${done.has(c.id) ? `<span class="done">✓</span>` : ''}
     </div>`).join('') : '<p class="muted center">אין מועמדים להצגה</p>';
@@ -554,7 +612,7 @@ function evalForm(candId, stationId, evId) {
       <button class="btn sm ghost" id="back">→ חזרה לרשימה</button>
       <span class="pill">${esc(st.name)}</span></div>
     <div class="card">
-      <div class="row"><div class="num">${esc(c.number)}</div><div><div style="font-weight:700;font-size:1.15rem">${esc(c.name)}</div>
+      <div class="row">${ava(c, 64)}<div><div style="font-weight:700;font-size:1.15rem">${esc(c.name)}</div>
         <div class="small muted">${esc(confName(c.conference))}${c.group ? ' · ' + groupChip(c.group, c.groupColor) : ''}</div></div></div>
     </div>
     ${st.kind === 'interview' ? `<div class="card" id="timerCard"></div>` : ''}
@@ -758,7 +816,7 @@ function discussView() {
     <div class="card">
       <div class="grid2">
         <select id="dConf">${confOptions(d.conf)}</select>
-        <select id="dStatus"><option value="">כל הסטטוסים</option><option value="none" ${d.status === 'none' ? 'selected' : ''}>טרם הוחלט</option>
+        <select id="dStatus"><option value="">כל הסטטוסים</option><option value="none" ${d.status === 'none' ? 'selected' : ''}>טרם הוחלט</option><option value="noshow" ${d.status === 'noshow' ? 'selected' : ''}>לא הגיעו לכנס</option>
           ${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${d.status === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
       </div>
       <div class="row" style="margin-top:10px"><input id="dQ" class="grow" type="text" placeholder="חיפוש" value="${esc(d.q)}">
@@ -781,7 +839,8 @@ function drawDiscuss() {
   const scoredStations = S.cfg.stations.filter(s => s.params.length);
   const obsSt = S.cfg.stations.find(s => s.kind === 'observation');
   let rows = S.cands.filter(c => (!d.conf || c.conference === d.conf) &&
-    (!d.status || (d.status === 'none' ? !c.status : c.status === d.status)) &&
+    (d.status === 'noshow' ? c.arrived === 'no' : c.arrived !== 'no') &&
+    (!d.status || d.status === 'noshow' || (d.status === 'none' ? !c.status : c.status === d.status)) &&
     (!d.q || c.name.includes(d.q) || String(c.number) === d.q || (c.tz && c.tz.includes(d.q))))
     .map(c => ({ c, s: candStats(c.id) }));
   const key = d.sort;
@@ -798,7 +857,7 @@ function drawDiscuss() {
   $('#dBody').innerHTML = rows.map(({ c, s }) => {
     const ob = obsSt ? s.per[obsSt.id] : null;
     return `<tr class="click" data-id="${c.id}">
-      <td>${esc(c.number)}</td><td style="font-weight:600;white-space:nowrap">${esc(c.name)}</td><td>${groupChip('', c.groupColor) || esc(c.group)}</td>
+      <td>${esc(c.number)}</td><td style="font-weight:600;white-space:nowrap"><span class="row" style="flex-wrap:nowrap;gap:6px">${ava(c, 30)}${esc(c.name)}</span></td><td>${groupChip('', c.groupColor) || esc(c.group)}</td>
       ${scoredStations.map(st => { const p = s.per[st.id]; return `<td>${pctTxt(p.pct)}${p.n > 1 ? `<span class="small muted"> (${p.n})</span>` : ''}</td>`; }).join('')}
       <td>${ob && ob.n ? `${ob.pos ? '<span class="pill ok">+' + ob.pos + '</span> ' : ''}${ob.neg ? '<span class="pill bad">!' + ob.neg + '</span> ' : ''}<span class="small muted">${ob.n}</span>` : '—'}</td>
       <td><div style="font-weight:700">${pctTxt(s.total)}</div><div class="bar"><i style="width:${s.total == null ? 0 : Math.round(s.total * 100)}%"></i></div></td>
@@ -812,7 +871,7 @@ function candDetail(cid) {
   const s = candStats(cid);
   const evs = S.admin.evaluations.filter(e => e.candidateId === cid);
   const html = `
-    <div class="row"><div class="num">${esc(c.number)}</div><div class="grow">
+    <div class="row">${ava(c, 96)}<div class="grow">
       <div style="font-weight:700;font-size:1.2rem">${esc(c.name)}</div>
       <div class="small muted">${esc(confName(c.conference))}${c.group ? ' · ' + groupChip(c.group, c.groupColor) : ''}${c.city ? ' · ' + esc(c.city) : ''}${c.school ? ' · ' + esc(c.school) : ''}${c.phone ? ' · ' + esc(c.phone) : ''}</div>
       ${c.note ? `<div class="small"><b>מהקובץ:</b> ${esc(c.note)}</div>` : ''}</div>
@@ -820,6 +879,7 @@ function candDetail(cid) {
     <div class="card" style="margin-top:12px"><h2>החלטה</h2>
       <div class="row">${Object.entries(STATUS).map(([k, v]) => `<button class="btn sm ${c.status === k ? '' : 'ghost'}" data-st="${k}">${v.label}</button>`).join('')}
         <button class="btn sm soft" data-st="">ניקוי</button></div>
+      ${PHOTOS[cid] ? '<button class="btn sm danger" id="delPhoto" style="margin-top:8px">מחיקת התמונה</button>' : ''}
       <label class="f">הערות מהדיון</label><textarea id="aNote">${esc(c.adminNote)}</textarea>
       <button class="btn sm" id="saveNote" style="margin-top:8px">שמירת הערה</button>
     </div>
@@ -837,6 +897,12 @@ function candDetail(cid) {
         c.status = b.dataset.st; close(); candDetail(cid); drawDiscussIfOpen();
       } catch (e) { toast(e.message); }
     });
+    const dp = $('#delPhoto', m);
+    if (dp) dp.onclick = async () => {
+      if (!confirm('למחוק את התמונה של ' + c.name + '?')) return;
+      try { await api('deletePhoto', { id: cid }); delete PHOTOS[cid]; close(); candDetail(cid); drawDiscussIfOpen(); toast('נמחקה'); }
+      catch (e) { toast(e.message); }
+    };
     $('#saveNote', m).onclick = async () => {
       try { await api('saveCandidate', { candidate: { id: cid, adminNote: $('#aNote', m).value } }); c.adminNote = $('#aNote', m).value; toast('נשמר'); }
       catch (e) { toast(e.message); }
@@ -855,6 +921,52 @@ function evCard(e, st) {
     ${answers ? `<details style="margin:6px 0"><summary class="small" style="cursor:pointer;color:var(--brand)">תשובות הראיון</summary>${answers}</details>` : ''}
     ${e.comment ? `<div style="white-space:pre-wrap">${esc(e.comment)}</div>` : ''}
     ${e.focus ? `<div class="small" style="margin-top:4px"><b>דגשים:</b> ${esc(e.focus)}</div>` : ''}</div>`;
+}
+
+/* =================================================================
+   מנהלת: נוכחות
+   ================================================================= */
+function checkinView() {
+  const ck = S.ck = S.ck || { conf: '', q: '', show: '' };
+  if (!ck.conf) {
+    const t = todayStr(), confs = S.cfg.conferences;
+    ck.conf = Object.keys(confs).find(k => confs[k].date === t) || Object.keys(confs)[0];
+  }
+  $('#view').innerHTML = `
+    <div class="card">
+      <div class="grid2"><select id="ckConf">${confOptions(ck.conf, false)}</select>
+        <select id="ckShow"><option value="">כולם</option><option value="none" ${ck.show === 'none' ? 'selected' : ''}>טרם סומנו</option>
+          <option value="yes" ${ck.show === 'yes' ? 'selected' : ''}>הגיעו</option><option value="no" ${ck.show === 'no' ? 'selected' : ''}>לא הגיעו</option></select></div>
+      <input id="ckQ" type="text" placeholder="חיפוש לפי שם או מספר" value="${esc(ck.q)}" style="margin-top:10px">
+      <div id="ckCount" class="row" style="margin-top:12px;gap:14px"></div>
+    </div>
+    <div class="card list" id="ckList" style="padding:4px"></div>`;
+  $('#ckConf').onchange = e => { ck.conf = e.target.value; drawCheckin(); };
+  $('#ckShow').onchange = e => { ck.show = e.target.value; drawCheckin(); };
+  $('#ckQ').oninput = e => { ck.q = e.target.value; drawCheckin(); };
+  drawCheckin();
+}
+function drawCheckin() {
+  const ck = S.ck, q = ck.q.trim();
+  const inConf = S.cands.filter(c => c.conference === ck.conf);
+  const yes = inConf.filter(c => c.arrived === 'yes').length, no = inConf.filter(c => c.arrived === 'no').length;
+  $('#ckCount').innerHTML = `<span class="pill ok">הגיעו ${yes}</span><span class="pill bad">לא הגיעו ${no}</span><span class="pill acc">טרם סומנו ${inConf.length - yes - no}</span>`;
+  const list = inConf.filter(c => (!q || c.name.includes(q) || String(c.number) === q) &&
+    (!ck.show || (ck.show === 'none' ? !c.arrived : c.arrived === ck.show)))
+    .sort((a, b) => String(a.group).localeCompare(String(b.group), 'he') || a.name.localeCompare(b.name, 'he'));
+  $('#ckList').innerHTML = list.map(c => `<div class="item" style="cursor:default" data-id="${c.id}">
+      ${ava(c)}
+      <div style="flex:1;min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div><div class="small muted">${groupChip(c.group, c.groupColor)}</div></div>
+      <button class="btn sm ${c.arrived === 'yes' ? '' : 'ghost'}" data-a="yes" style="${c.arrived === 'yes' ? 'background:var(--ok);border-color:var(--ok)' : ''}">✓ הגיע</button>
+      <button class="btn sm ${c.arrived === 'no' ? '' : 'ghost'}" data-a="no" style="${c.arrived === 'no' ? 'background:var(--bad);border-color:var(--bad)' : ''}">✗ לא</button>
+    </div>`).join('') || '<p class="muted center">אין מועמדים להצגה</p>';
+  document.querySelectorAll('#ckList [data-a]').forEach(b => b.onclick = async () => {
+    const id = b.closest('[data-id]').dataset.id, c = S.cands.find(x => x.id === id);
+    const prev = c.arrived, val = c.arrived === b.dataset.a ? '' : b.dataset.a;
+    c.arrived = val; drawCheckin();
+    try { await api('saveCandidate', { candidate: { id, arrived: val } }); }
+    catch (e) { c.arrived = prev; drawCheckin(); toast('לא נשמר: ' + e.message); }
+  });
 }
 
 /* =================================================================
@@ -965,7 +1077,7 @@ function drawPreview() {
 
 function drawAll() {
   const list = S.cands.filter(c => !S.listConf || c.conference === S.listConf).sort((a, b) => a.number - b.number);
-  $('#allList').innerHTML = list.map(c => `<div class="item" data-id="${c.id}"><div class="num">${esc(c.number)}</div>
+  $('#allList').innerHTML = list.map(c => `<div class="item" data-id="${c.id}">${ava(c)}
     <div class="grow"><div style="font-weight:600">${esc(c.name)}</div><div class="small muted">${esc(confName(c.conference))}${c.group ? ' · ' + groupChip(c.group, c.groupColor) : ''}${c.phone ? ' · ' + esc(c.phone) : ' · <span style="color:var(--bad)">חסר טלפון</span>'}</div></div></div>`).join('') ||
     '<p class="muted center">עוד אין מועמדים</p>';
   document.querySelectorAll('#allList .item').forEach(it => it.onclick = () => editCand(it.dataset.id));
@@ -1118,7 +1230,7 @@ function ivRow(c, compact) {
       <b style="min-width:48px">${esc(c.interviewTime)}</b><div class="grow">${esc(c.name)} <span class="small muted">${esc(c.interviewPlace)} · ${esc(c.interviewer)}</span></div>
       ${wa}<button class="btn sm ghost" data-pm="${c.id}">הודעה</button></div>`;
   return `<div data-cid="${c.id}" style="padding:10px 0;border-bottom:1px solid var(--line)">
-    <div class="row"><span class="num" style="min-width:32px;height:32px">${esc(c.number)}</span><b class="grow">${esc(c.name)}</b>
+    <div class="row">${ava(c, 34)}<b class="grow">${esc(c.name)}${c.arrived === 'no' ? ' <span class="pill bad">לא הגיע/ה</span>' : ''}</b>
       ${groupChip(c.group, c.groupColor)}</div>
     <div class="row" style="margin-top:6px">
       <input type="time" data-k="interviewTime" value="${esc(c.interviewTime)}" style="width:118px">
