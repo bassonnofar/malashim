@@ -528,9 +528,10 @@ async function reload() {
       const d = await api('adminData');
       S.admin = d; S.cfg = d.config; S.cands = d.candidates;
       S.mine = d.evaluations.filter(e => e.evaluator === session.name);
+      S.myAvail = (d.avail || {})[session.name] || {};
     } else {
       const d = await api('bootstrap');
-      S.cfg = d.config; S.cands = d.candidates; S.mine = d.myEvaluations;
+      S.cfg = d.config; S.cands = d.candidates; S.mine = d.myEvaluations; S.myAvail = d.myAvail || {};
     }
     loadPhotos();
   } catch (e) {
@@ -566,8 +567,18 @@ function evalList() {
         <select id="fGroup"><option value="">כל הקבוצות</option>${groups.map(g => `<option ${g === f.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
       </div>
       <input id="fQ" type="text" placeholder="חיפוש לפי שם או מספר" value="${esc(f.q)}" style="margin-top:10px">
+      ${stationById(f.station).kind === 'interview' ? `
+        <label class="f">רשימת המתנה של</label>
+        <select id="fIv">${ivFilterOptions()}</select>
+        <div class="row" style="margin-top:10px;justify-content:space-between">
+          <span class="small">🕑 השעות שלי: <b>${esc(availSummary(S.myAvail) || 'כל היום')}</b></span>
+          <button class="btn sm soft" id="myHours">הגדרת השעות שלי</button></div>` : ''}
     </div>
     <div class="card list" id="cList" style="padding:4px"></div>`;
+  const fiv = $('#fIv');
+  if (fiv) fiv.onchange = e => { f.iv = e.target.value; saveF(); drawList(); };
+  const mh = $('#myHours');
+  if (mh) mh.onclick = () => availModal(session.name, () => evalList());
   $('#stTabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { f.station = b.dataset.k; saveF(); evalList(); });
   $('#fConf').onchange = e => { f.conf = e.target.value; f.group = ''; saveF(); evalList(); };
   $('#fGroup').onchange = e => { f.group = e.target.value; saveF(); drawList(); };
@@ -580,22 +591,80 @@ function drawList() {
   const st = stationById(f.station);
   let list = S.cands.filter(c => c.arrived !== 'no' && (!f.conf || c.conference === f.conf) && (!f.group || c.group === f.group) &&
     (!q || c.name.includes(q) || String(c.number) === q));
-  if (st.kind === 'interview' && session.role !== 'admin') {
-    const mineFirst = list.filter(c => c.interviewer === session.name);
-    if (mineFirst.length) list = mineFirst.concat(list.filter(c => c.interviewer !== session.name));
+  if (st.kind === 'interview') {
+    if (f.iv === undefined) f.iv = S.cands.some(c => c.interviewer === session.name) ? session.name : '';
+    if (f.iv) list = list.filter(c => c.interviewer === f.iv);
   }
   list.sort((a, b) => st.kind === 'interview'
     ? String(a.interviewTime || '99').localeCompare(String(b.interviewTime || '99')) || (a.number - b.number)
     : (a.number - b.number));
   const done = new Set(S.mine.filter(e => e.station === f.station).map(e => e.candidateId));
-  $('#cList').innerHTML = list.length ? list.map(c => `
-    <div class="item" data-id="${c.id}">
+  const isQueue = st.kind === 'interview' && f.iv;
+  const nextId = isQueue ? (list.find(c => !done.has(c.id) && c.interviewTime) || {}).id : null;
+  const head = isQueue ? `<div class="row small" style="justify-content:space-between;padding:8px 10px 4px">
+      <b>${esc(f.iv)} · ${list.length} מרואיינים</b><span class="muted">${list.filter(c => done.has(c.id)).length} הסתיימו</span></div>` : '';
+  $('#cList').innerHTML = list.length ? head + list.map(c => `
+    <div class="item" data-id="${c.id}" ${c.id === nextId ? 'style="background:var(--note-y);border-radius:6px"' : ''}>
+      ${isQueue ? `<div style="min-width:52px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;${done.has(c.id) ? 'opacity:.45;text-decoration:line-through' : ''}">${esc(c.interviewTime || '—')}</div>` : ''}
       ${ava(c)}
       <div class="grow"><div style="font-weight:600">${esc(c.name)} <span class="small muted" style="font-weight:400">#${esc(c.number)}</span></div>
         <div class="small muted">${groupChip(c.group, c.groupColor)}${st.kind === 'interview' && c.interviewTime ? ' · 🕑 ' + esc(c.interviewTime + (c.interviewPlace ? ' · ' + c.interviewPlace : '')) : ''}</div></div>
+      ${c.id === nextId ? '<span class="pill warn">הבא בתור</span>' : ''}
       ${done.has(c.id) ? `<span class="done">✓</span>` : ''}
-    </div>`).join('') : '<p class="muted center">אין מועמדים להצגה</p>';
+    </div>`).join('') : `<p class="muted center">${isQueue ? 'אין מרואיינים משובצים ל' + esc(f.iv) + ' בכנס הזה' : 'אין מועמדים להצגה'}</p>`;
   $('#cList').querySelectorAll('.item').forEach(it => it.onclick = () => evalForm(it.dataset.id, f.station));
+}
+
+function ivFilterOptions() {
+  const f = S.f;
+  if (f.iv === undefined) f.iv = S.cands.some(c => c.interviewer === session.name) ? session.name : '';
+  const names = [...new Set(S.cands.map(c => c.interviewer).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
+  if (!names.includes(session.name)) names.unshift(session.name);
+  return `<option value="">כל המרואיינים</option>` + names.map(n => `<option value="${esc(n)}" ${n === f.iv ? 'selected' : ''}>${n === session.name ? 'אני (' + esc(n) + ')' : esc(n)}</option>`).join('');
+}
+function rng(a, b) { return '\u2066' + a + '–' + b + '\u2069'; }
+function availSummary(av) {
+  if (!av) return '';
+  return Object.keys(av).filter(k => av[k] && av[k].length).map(k => (Object.keys(S.cfg.conferences).length > 1 ? confName(k) + ': ' : '') +
+    av[k].map(x => rng(x.start, x.end)).join(', ')).join(' · ');
+}
+function availModal(name, onSaved) {
+  const isMe = name === session.name;
+  const src = isMe ? (S.myAvail || {}) : ((S.admin && S.admin.avail && S.admin.avail[name]) || {});
+  const confs = Object.keys(S.cfg.conferences);
+  const data = {};
+  confs.forEach(k => { data[k] = (src[k] || []).map(x => Object.assign({}, x)); });
+  let cur = (S.f && S.f.conf) || confs[0];
+  modal(`<h2>${isMe ? 'השעות שלי לראיונות' : 'שעות ראיון · ' + esc(name)}</h2>
+    <p class="small muted">באילו שעות ${isMe ? 'את/ה פנוי/ה' : 'הוא/היא פנוי/ה'} לראיונות? השיבוץ האוטומטי ישבץ רק בשעות האלה. בלי שעות מוגדרות, המערכת מניחה זמינות לכל היום.</p>
+    <div class="tabs" id="avTabs"></div><div id="avRows"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm soft" id="avAdd">+ טווח שעות</button><button class="btn sm ghost" id="avClear">כל היום (ניקוי)</button></div>
+    <button class="btn" id="avSave" style="margin-top:14px;width:100%">שמירה</button>`, (m, close) => {
+    const sync = () => m.querySelectorAll('[data-av]').forEach(el => { data[cur][el.dataset.av][el.dataset.k] = el.value; });
+    const draw = () => {
+      $('#avTabs', m).innerHTML = confs.map(k => `<button class="tab ${k === cur ? 'on' : ''}" data-c="${k}">${esc(confName(k))}</button>`).join('');
+      m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { sync(); cur = b.dataset.c; draw(); });
+      $('#avRows', m).innerHTML = data[cur].length ? data[cur].map((x, i) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0">
+          <span>מ־</span><input type="time" data-av="${i}" data-k="start" value="${esc(x.start)}"><span>עד</span>
+          <input type="time" data-av="${i}" data-k="end" value="${esc(x.end)}"><button class="btn sm danger" data-x="${i}">×</button></div>`).join('')
+        : '<p class="small" style="margin:10px 0">זמינות לכל היום</p>';
+      m.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { sync(); data[cur].splice(Number(b.dataset.x), 1); draw(); });
+    };
+    draw();
+    $('#avAdd', m).onclick = () => { sync(); const last = data[cur][data[cur].length - 1]; data[cur].push({ start: last ? last.end : '13:00', end: last ? '' : '16:00' }); draw(); };
+    $('#avClear', m).onclick = () => { data[cur] = []; draw(); };
+    $('#avSave', m).onclick = async () => {
+      sync();
+      $('#avSave', m).disabled = true;
+      try {
+        let saved = null;
+        for (const k of confs) saved = await api('saveAvailability', { name, conference: k, ranges: data[k].filter(x => x.start && x.end) });
+        if (isMe) S.myAvail = saved || {};
+        if (S.admin) { S.admin.avail = S.admin.avail || {}; S.admin.avail[name] = saved || {}; }
+        toast('השעות נשמרו ✓'); close(); if (onSaved) onSaved();
+      } catch (e) { toast(e.message); $('#avSave', m).disabled = false; }
+    };
+  });
 }
 
 /* ---------- טופס הערכה ---------- */
@@ -1131,6 +1200,12 @@ function interviewsView() {
     <div class="card"><select id="ivConf">${confOptions(conf, false)}</select>
       ${!date ? '<p class="small" style="color:var(--bad)">לא הוגדר תאריך לכנס הזה (בהגדרות). בלי תאריך אין תזכורות אוטומטיות.</p>' : ''}</div>
     ${upcoming.length ? `<div class="card" style="border-color:var(--accent)"><h2>⏰ בחצי השעה הקרובה</h2>${upcoming.map(c => ivRow(c, true)).join('')}</div>` : ''}
+    <div class="card"><h2>שעות המראיינים</h2>
+      <p class="small muted">כל מראיין/ת יכול/ה להגדיר לבד את השעות שלו/ה (בתחנת "ראיון אישי" ← "הגדרת השעות שלי"), או שתגדירי כאן. השיבוץ ישבץ כל אחד רק בשעות שלו.</p>
+      ${staffNamesAll().map(n => `<div class="row" style="padding:6px 0;border-bottom:1px dashed var(--line);flex-wrap:nowrap">
+        <b style="min-width:70px">${esc(n)}</b><span class="small" style="flex:1;min-width:0">${esc(((S.admin.avail || {})[n] || {})[conf] ? ((S.admin.avail || {})[n][conf]).map(x => rng(x.start, x.end)).join(', ') : 'כל היום')}</span>
+        <button class="btn sm ghost" data-avn="${esc(n)}">עריכה</button></div>`).join('')}
+    </div>
     <div class="card"><h2>שיבוץ אוטומטי</h2>
       <p class="small muted">כל קבוצה מתראיינת בזמן של יחידת הראיון שלה. בכל עמדה ראיון אחרי ראיון, עם הפסקה קצרה ביניהם.</p>
       <div class="grid2"><div><label class="f">דקות לראיון</label><input id="asDur" type="number" value="${esc(LS.get('mal_as_dur', S.cfg.interviewMinutes || 15))}"></div>
@@ -1141,7 +1216,7 @@ function interviewsView() {
         <input type="time" data-s="${i}" data-k="end" value="${esc(x.end)}"></div>`).join('')}</div>
       <h3>איזו קבוצה מתראיינת מתי</h3>
       ${groups.length ? groups.map(g => `<div class="map-row"><span>${groupChip(g.name, g.color)} <span class="small muted">${g.n} מועמדים</span></span>
-        <select data-g="${esc(g.name)}"><option value="">לא לשבץ</option>${slots.map((x, i) => `<option value="${i}" ${String(gs[g.name]) === String(i) ? 'selected' : ''}>יחידה ${i + 1} (${esc(x.start)}–${esc(x.end)})</option>`).join('')}</select></div>`).join('')
+        <select data-g="${esc(g.name)}"><option value="">לא לשבץ</option>${slots.map((x, i) => `<option value="${i}" ${String(gs[g.name]) === String(i) ? 'selected' : ''}>יחידה ${i + 1} (${esc(rng(x.start, x.end))})</option>`).join('')}</select></div>`).join('')
         : '<p class="small" style="color:var(--bad)">אין עדיין קבוצות בכנס הזה. אחרי שתצבעי את הקבוצות בקובץ, הן יופיעו כאן. עד אז אפשר לשבץ את כולם למקומות הפנויים.</p>'}
       ${noGroupN ? `<p class="small muted">${noGroupN} מועמדים בלי קבוצה ישובצו למקומות שנשארו פנויים.</p>` : ''}
       <h3>עמדות ראיון (${rooms.length})</h3>
@@ -1174,18 +1249,22 @@ function interviewsView() {
   const drawCap = () => {
     syncAll();
     const dur = Number($('#asDur').value) || 15, gap = Number($('#asGap').value) || 0;
-    const nRooms = rooms.filter(r => r.place || r.interviewer).length;
+    const act = rooms.filter(r => r.place || r.interviewer);
+    const nRooms = act.length;
+    const av = S.admin.avail || {};
+    const okAt = (n, t) => { const rs = n && av[n] && av[n][conf]; return !rs || !rs.length || rs.some(x => toMinJs(x.start) <= t && t + dur <= toMinJs(x.end)); };
     const lines = slots.map((x, i) => {
-      const len = toMinJs(x.end) - toMinJs(x.start);
-      const rounds = len >= dur ? Math.floor((len - dur) / (dur + gap)) + 1 : 0;
-      const cap = rounds * nRooms;
+      const st = toMinJs(x.start), en = toMinJs(x.end);
+      let rounds = 0, cap = 0;
+      for (let t = st; t + dur <= en; t += dur + gap) { rounds++; cap += act.filter(r => okAt(r.interviewer, t)).length; }
       const need = groups.filter(g => String(gs[g.name]) === String(i)).reduce((a, g) => a + g.n, 0);
-      return `יחידה ${i + 1}: ${rounds} סבבים × ${nRooms} עמדות = <b>${cap} מקומות</b> · משובצים ${need}` +
+      return `יחידה ${i + 1}: ${rounds} סבבים, <b>${cap} מקומות</b> (לפי שעות המראיינים) · משובצים ${need}` +
         (need > cap ? ` <span class="pill bad">חסרים ${need - cap} מקומות</span>` : '');
     });
     $('#capBox').innerHTML = nRooms ? lines.join('<br>') : '<span style="color:var(--bad)">צריך למלא לפחות עמדה אחת (מקום או מראיין/ת)</span>';
   };
   document.querySelectorAll('#slotsBox [data-s], [data-g], #asDur, #asGap, #roomsBox [data-r]').forEach(el => el.addEventListener('change', drawCap));
+  document.querySelectorAll('[data-avn]').forEach(b => b.onclick = () => { syncAll(); availModal(b.dataset.avn, () => interviewsView()); });
   drawCap();
   $('#asGo').onclick = async () => {
     syncAll();
